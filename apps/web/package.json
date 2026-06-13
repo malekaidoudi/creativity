@@ -1,0 +1,11 @@
+{
+  "name": "@cabinet-kines/web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "echo 'Frontend dev placeholder'",
+    "build": "echo 'Frontend build placeholder'",
+    "lint": "echo 'Frontend lint placeholder'",
+    "test": "echo 'Frontend test placeholder'"
+  }
+}

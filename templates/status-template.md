@@ -1,0 +1,78 @@
+# PROJECT STATUS
+
+## Project Information
+
+PROJECT NAME:
+PROJECT TYPE:
+VERSION:
+START DATE:
+LAST UPDATE:
+
+---
+
+## Current Execution Status
+
+CURRENT PHASE:
+CURRENT TASK:
+
+WORKFLOW STATE:
+
+- INITIALIZATION
+- IMPLEMENTATION_PLANNING
+- PLAN_REVIEW
+- IMPLEMENTATION
+- DEVELOPMENT_REVIEW
+- CORRECTION_REQUIRED
+- PHASE_VALIDATION
+- FINAL_PROJECT_REVIEW
+- COMPLETED
+
+CURRENT STATE:
+
+ALLOWED NEXT ACTION:
+
+---
+
+## Phase Progress
+
+### PHASE-ID
+
+STATUS:
+LOCKED | PENDING | IN_PROGRESS | REVIEW_REQUIRED | APPROVED
+
+TASKS:
+
+TASK-ID:
+STATUS:
+PENDING | IN_PROGRESS | COMPLETED | UNDER_REVIEW | APPROVED | REJECTED | BLOCKED
+
+---
+
+## Current Blockers
+
+NONE
+
+---
+
+## Last Updates
+
+DATE:
+AUTHOR:
+CHANGE:
+
+---
+
+## Last CTO Decision
+
+DEC-ID:
+DESCRIPTION:
+
+---
+
+## Rules
+
+This file is the single source of truth for project progress.
+
+The Developer AI must read this file before starting any action.
+
+Only the CTO AI can update this file.

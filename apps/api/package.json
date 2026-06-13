@@ -1,0 +1,15 @@
+{
+  "name": "@cabinet-kines/api",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm run start:dev",
+    "start:dev": "echo 'Backend dev placeholder'",
+    "build": "echo 'Backend build placeholder'",
+    "lint": "echo 'Backend lint placeholder'",
+    "test": "echo 'Backend test placeholder'",
+    "prisma:migrate": "echo 'Prisma migrate placeholder'",
+    "prisma:seed": "echo 'Prisma seed placeholder'",
+    "prisma:studio": "echo 'Prisma studio placeholder'"
+  }
+}
