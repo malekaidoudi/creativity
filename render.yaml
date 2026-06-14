@@ -18,7 +18,7 @@ services:
       pnpm --filter @cabinet-kines/api run build
     startCommand: |
       pnpm --filter @cabinet-kines/api run prisma:migrate:deploy &&
-      node apps/api/dist/src/main.js
+      pnpm --filter @cabinet-kines/api run start:prod
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
