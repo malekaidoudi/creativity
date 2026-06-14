@@ -7,7 +7,186 @@ generator client {
   provider = "prisma-client-js"
 }
 
-// Dummy model to allow Prisma Client generation
-model Dummy {
-  id Int @id @default(autoincrement())
+model Cabinet {
+  id           String        @id @default(uuid()) @db.Uuid
+  name         String        @db.VarChar(255)
+  address      String?       @db.Text
+  logoUrl      String?       @map("logo_url") @db.VarChar(500)
+  phone        String?       @db.VarChar(20)
+  email        String?       @db.VarChar(255)
+  openingHours Json?         @map("opening_hours")
+  sessionTypes Json?         @map("session_types")
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  users        User[]
+  patients     Patient[]
+  appointments Appointment[]
+  evolutions   Evolution[]
+  payments     Payment[]
+  documents    Document[]
+
+  @@map("cabinets")
+}
+
+model User {
+  id           String        @id @default(uuid()) @db.Uuid
+  cabinetId    String        @map("cabinet_id") @db.Uuid
+  email        String        @unique @db.VarChar(255)
+  passwordHash String        @map("password_hash") @db.VarChar(255)
+  firstName    String        @map("first_name") @db.VarChar(100)
+  lastName     String        @map("last_name") @db.VarChar(100)
+  role         Role
+  isActive     Boolean       @default(true) @map("is_active")
+  lastLogin    DateTime?     @map("last_login")
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  cabinet      Cabinet       @relation(fields: [cabinetId], references: [id], onDelete: Cascade)
+  appointments Appointment[] @relation("PractitionerAppointments")
+  evolutions   Evolution[]
+  documents    Document[]
+
+  @@map("users")
+}
+
+enum Role {
+  PRATICIEN
+  SECRETAIRE
+}
+
+model Patient {
+  id                String        @id @default(uuid()) @db.Uuid
+  cabinetId         String        @map("cabinet_id") @db.Uuid
+  firstName         String        @map("first_name") @db.VarChar(100)
+  lastName          String        @map("last_name") @db.VarChar(100)
+  birthDate         DateTime?     @map("birth_date") @db.Date
+  phone             String?       @db.VarChar(20)
+  email             String?       @db.VarChar(255)
+  address           String?       @db.Text
+  profession        String?       @db.VarChar(100)
+  cnamNumber        String?       @map("cnam_number") @db.VarChar(50)
+  cnamFiliere       String?       @map("cnam_filiere") @db.VarChar(20)
+  cnamCeiling       Decimal?      @map("cnam_ceiling") @db.Decimal(10, 3)
+  anamnesis         String?       @db.Text
+  initialEvaluation Json?         @map("initial_evaluation")
+  createdAt         DateTime      @default(now()) @map("created_at")
+  updatedAt         DateTime      @updatedAt @map("updated_at")
+
+  cabinet           Cabinet       @relation(fields: [cabinetId], references: [id], onDelete: Cascade)
+  appointments      Appointment[]
+  evolutions        Evolution[]
+  payments          Payment[]
+  documents         Document[]
+
+  @@index([cabinetId, lastName, firstName])
+  @@map("patients")
+}
+
+model Appointment {
+  id                 String            @id @default(uuid()) @db.Uuid
+  cabinetId          String            @map("cabinet_id") @db.Uuid
+  patientId          String            @map("patient_id") @db.Uuid
+  practitionerId     String            @map("practitioner_id") @db.Uuid
+  startTime          DateTime          @map("start_time")
+  endTime            DateTime          @map("end_time")
+  sessionType        String            @map("session_type") @db.VarChar(100)
+  status             AppointmentStatus
+  recurrenceGroupId  String?           @map("recurrence_group_id") @db.Uuid
+  notes              String?           @db.Text
+  createdAt          DateTime          @default(now()) @map("created_at")
+  updatedAt          DateTime          @updatedAt @map("updated_at")
+
+  cabinet            Cabinet           @relation(fields: [cabinetId], references: [id], onDelete: Cascade)
+  patient            Patient           @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  practitioner       User              @relation("PractitionerAppointments", fields: [practitionerId], references: [id], onDelete: Cascade)
+  evolutions         Evolution[]
+  payments           Payment[]
+
+  @@index([cabinetId, startTime])
+  @@index([patientId])
+  @@map("appointments")
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  CONFIRMED
+  WAITING
+  PRESENT
+  ABSENT
+  CANCELLED
+}
+
+model Evolution {
+  id             String      @id @default(uuid()) @db.Uuid
+  cabinetId      String      @map("cabinet_id") @db.Uuid
+  patientId      String      @map("patient_id") @db.Uuid
+  appointmentId  String      @map("appointment_id") @db.Uuid
+  practitionerId String      @map("practitioner_id") @db.Uuid
+  date           DateTime    @default(now())
+  objectives     String?     @db.Text
+  exercises      String?     @db.Text
+  notes          String?     @db.Text
+  painLevel      Int?        @map("pain_level")
+  createdAt      DateTime    @default(now()) @map("created_at")
+  updatedAt      DateTime    @updatedAt @map("updated_at")
+
+  cabinet        Cabinet     @relation(fields: [cabinetId], references: [id], onDelete: Cascade)
+  patient        Patient     @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  appointment    Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  practitioner   User        @relation(fields: [practitionerId], references: [id], onDelete: Cascade)
+
+  @@map("evolutions")
+}
+
+model Payment {
+  id            String        @id @default(uuid()) @db.Uuid
+  cabinetId     String        @map("cabinet_id") @db.Uuid
+  patientId     String        @map("patient_id") @db.Uuid
+  appointmentId String?       @map("appointment_id") @db.Uuid
+  amount        Decimal       @db.Decimal(10, 3)
+  paymentMethod PaymentMethod @map("payment_method")
+  isCnam        Boolean       @default(false) @map("is_cnam")
+  cnamReference String?       @map("cnam_reference") @db.VarChar(100)
+  notes         String?       @db.Text
+  paymentDate   DateTime      @default(now()) @map("payment_date")
+  createdAt     DateTime      @default(now()) @map("created_at")
+
+  cabinet       Cabinet       @relation(fields: [cabinetId], references: [id], onDelete: Cascade)
+  patient       Patient       @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  appointment   Appointment?  @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+
+  @@index([cabinetId, paymentDate])
+  @@map("payments")
+}
+
+enum PaymentMethod {
+  ESPECES
+  CHEQUE
+  CNAM
+}
+
+model Document {
+  id         String           @id @default(uuid()) @db.Uuid
+  cabinetId  String           @map("cabinet_id") @db.Uuid
+  patientId  String           @map("patient_id") @db.Uuid
+  fileName   String           @map("file_name") @db.VarChar(255)
+  fileType   String           @map("file_type") @db.VarChar(50)
+  fileUrl    String           @map("file_url") @db.VarChar(500)
+  fileSize   Int?             @map("file_size")
+  category   DocumentCategory
+  uploadedBy String           @map("uploaded_by") @db.Uuid
+  createdAt  DateTime         @default(now()) @map("created_at")
+
+  cabinet    Cabinet          @relation(fields: [cabinetId], references: [id], onDelete: Cascade)
+  patient    Patient          @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  uploader   User             @relation(fields: [uploadedBy], references: [id], onDelete: Cascade)
+
+  @@map("documents")
+}
+
+enum DocumentCategory {
+  ORDONNANCE
+  IMAGERIE
+  AUTRE
 }
