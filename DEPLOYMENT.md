@@ -53,13 +53,42 @@ git push -u origin main
 ```
 
 ### 1.2 Configurer les secrets GitHub
-Aller dans **Settings → Secrets and variables → Actions** et ajouter:
 
-| Secret | Description |
-|--------|-------------|
-| `VITE_API_URL` | URL de l'API Render (ex: `https://cabinet-kines-api.onrender.com/api`) |
-| `NETLIFY_AUTH_TOKEN` | Token d'accès Netlify |
-| `NETLIFY_SITE_ID` | ID du site Netlify |
+> **Chemin**: Repository → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**
+
+#### Secrets requis:
+
+| Secret | Description | Comment l'obtenir |
+|--------|-------------|-------------------|
+| `VITE_API_URL` | URL de l'API Render | `https://cabinet-kines-api.onrender.com/api` (après déploiement Render) |
+| `VERCEL_TOKEN` | Token d'accès Vercel | Vercel → Settings → Tokens → Create |
+| `VERCEL_ORG_ID` | ID de votre équipe/compte | Voir fichier `.vercel/project.json` après `vercel link` |
+| `VERCEL_PROJECT_ID` | ID du projet | Voir fichier `.vercel/project.json` après `vercel link` |
+
+#### Comment obtenir les IDs Vercel:
+
+```bash
+# 1. Installer Vercel CLI
+npm install -g vercel
+
+# 2. Se connecter
+vercel login
+
+# 3. Lier le projet (depuis apps/web)
+cd apps/web
+vercel link
+
+# 4. Les IDs sont dans .vercel/project.json
+cat .vercel/project.json
+# {"orgId": "team_xxx", "projectId": "prj_xxx"}
+```
+
+#### Créer le VERCEL_TOKEN:
+1. Aller sur [vercel.com/account/tokens](https://vercel.com/account/tokens)
+2. Cliquer **Create Token**
+3. Nom: `github-actions`
+4. Scope: Full Account
+5. Copier le token et l'ajouter comme secret GitHub
 
 ---
 
@@ -110,33 +139,49 @@ Aller dans **Settings → Secrets and variables → Actions** et ajouter:
 
 ---
 
-## Étape 3: Déployer le Frontend sur Netlify
+## Étape 3: Déployer le Frontend sur Vercel
 
-### 3.1 Créer le site Netlify
-1. Aller sur [netlify.com](https://netlify.com)
-2. **Add new site → Import an existing project**
-3. Connecter GitHub et sélectionner le repository
+### 3.1 Méthode A: Via le Dashboard Vercel (Recommandée)
+
+1. Aller sur [vercel.com](https://vercel.com) et créer un compte
+2. **Add New → Project**
+3. Importer le repository GitHub `cabinet-kines`
 4. Configurer:
-   - **Base directory**: `apps/web`
-   - **Build command**: `cd ../.. && npm install -g pnpm && pnpm install && pnpm --filter @cabinet-kines/web run build`
-   - **Publish directory**: `apps/web/dist`
+   - **Framework Preset**: Vite
+   - **Root Directory**: `apps/web`
+   - **Build Command**: `cd ../.. && npm install -g pnpm && pnpm install && pnpm --filter @cabinet-kines/web run build`
+   - **Output Directory**: `dist`
 
 ### 3.2 Configurer les variables d'environnement
-Dans **Site settings → Environment variables**:
 
-| Variable | Valeur |
-|----------|--------|
-| `VITE_API_URL` | `https://cabinet-kines-api.onrender.com/api` |
+Dans **Project Settings → Environment Variables**:
 
-### 3.3 Obtenir les tokens pour GitHub Actions
-1. **NETLIFY_AUTH_TOKEN**: 
-   - User settings → Applications → Personal access tokens → New
-   
-2. **NETLIFY_SITE_ID**:
-   - Site settings → Site information → Site ID
+| Variable | Valeur | Environment |
+|----------|--------|-------------|
+| `VITE_API_URL` | `https://cabinet-kines-api.onrender.com/api` | Production |
+
+### 3.3 Méthode B: Via CLI (pour obtenir les IDs)
+
+```bash
+# Depuis le dossier apps/web
+cd apps/web
+
+# Installer et connecter
+npm install -g vercel
+vercel login
+
+# Lier au projet existant ou créer
+vercel link
+
+# Déployer manuellement (test)
+vercel --prod
+```
 
 ### 3.4 Activer le déploiement automatique
+
 Le workflow GitHub Actions se déclenchera automatiquement à chaque push sur `main`.
+
+**URL finale**: `https://cabinet-kines.vercel.app` (ou domaine personnalisé)
 
 ---
 
