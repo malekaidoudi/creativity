@@ -246,6 +246,54 @@ Entire UI must be in French for Tunisia market.
 
 ---
 
+## DEC-011
+
+**DATE:** 2026-06-14  
+**STATUS:** APPROVED
+
+**CATEGORY:** Technology
+
+**DESCRIPTION:**  
+Use Vitest for frontend testing and Jest for backend testing.
+
+**RATIONALE:**  
+- Vitest integrates natively with Vite build system
+- Faster test execution with Vite's transform pipeline
+- Jest-compatible API (minimal learning curve)
+- Jest is NestJS default, avoiding unnecessary reconfiguration
+- Different test runners per app is standard in monorepos
+
+**IMPACT:**  
+- `@cabinet-kines/web` uses Vitest
+- `@cabinet-kines/api` uses Jest
+- Test commands remain unified via root package.json scripts
+
+---
+
+## DEC-012
+
+**DATE:** 2026-06-14  
+**STATUS:** APPROVED
+
+**CATEGORY:** Database
+
+**DESCRIPTION:**  
+Cascade delete strategy for patient-related records: CASCADE for medical data, SET NULL for billing data.
+
+**RATIONALE:**  
+- Medical records (appointments, evolutions, documents) should be purged when a patient is deleted
+- Billing records (payments) must be preserved for accounting, tax, and CNAM audit compliance
+- Tunisia regulatory requirements necessitate payment record retention
+
+**IMPACT:**  
+- Patient → Appointments: ON DELETE CASCADE
+- Patient → Evolutions: ON DELETE CASCADE
+- Patient → Documents: ON DELETE CASCADE
+- Patient → Payments: ON DELETE SET NULL (patient_id becomes null, record preserved)
+- Appointment → Payment: ON DELETE SET NULL
+
+---
+
 # Hypotheses To Validate
 
 ## HYP-001

@@ -176,7 +176,7 @@ async function main() {
 
   // Recurring appointments sequence (e.g. next week Monday and next week Wednesday)
   const recurrenceGroupId = crypto.randomUUID();
-  
+
   const nextMonday = new Date();
   // Adjust to next Monday
   nextMonday.setDate(nextMonday.getDate() + ((1 + 7 - nextMonday.getDay()) % 7 || 7));
@@ -233,8 +233,11 @@ async function main() {
   });
   console.log(`Created Evolution record (${evolution.id})`);
 
-  // 7. Create Payment record linked to the past appointment
-  const payment = await prisma.payment.create({
+  // 7. Create multiple Payment records for better dashboard visualization
+  const today = new Date();
+
+  // Payment 1: Cheque (3 days ago)
+  const payment1 = await prisma.payment.create({
     data: {
       cabinetId: cabinet.id,
       patientId: patientCnam.id,
@@ -245,7 +248,50 @@ async function main() {
       paymentDate: startTimePast,
     },
   });
-  console.log(`Created Payment record (${payment.id})`);
+  console.log(`Created Payment record 1 - Chèque (${payment1.id})`);
+
+  // Payment 2: Cash (today)
+  const payment2 = await prisma.payment.create({
+    data: {
+      cabinetId: cabinet.id,
+      patientId: patientStandard.id,
+      amount: 45.0,
+      paymentMethod: PaymentMethod.ESPECES,
+      notes: 'Paiement espèces - Séance rééducation',
+      paymentDate: today,
+    },
+  });
+  console.log(`Created Payment record 2 - Espèces (${payment2.id})`);
+
+  // Payment 3: CNAM (5 days ago)
+  const fiveDaysAgo = new Date();
+  fiveDaysAgo.setDate(fiveDaysAgo.getDate() - 5);
+  const payment3 = await prisma.payment.create({
+    data: {
+      cabinetId: cabinet.id,
+      patientId: patientCnam.id,
+      amount: 35.0,
+      paymentMethod: PaymentMethod.CNAM,
+      notes: 'Remboursement CNAM - Bordereau 2026-06-001',
+      paymentDate: fiveDaysAgo,
+    },
+  });
+  console.log(`Created Payment record 3 - CNAM (${payment3.id})`);
+
+  // Payment 4: Cash (2 days ago)
+  const twoDaysAgo = new Date();
+  twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
+  const payment4 = await prisma.payment.create({
+    data: {
+      cabinetId: cabinet.id,
+      patientId: patientStandard.id,
+      amount: 60.0,
+      paymentMethod: PaymentMethod.ESPECES,
+      notes: 'Paiement espèces - Bilan initial',
+      paymentDate: twoDaysAgo,
+    },
+  });
+  console.log(`Created Payment record 4 - Espèces (${payment4.id})`);
 
   // 8. Create Document uploaded by the practitioner
   const document = await prisma.document.create({

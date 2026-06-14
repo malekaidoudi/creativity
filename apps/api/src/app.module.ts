@@ -5,6 +5,11 @@ import { AppService } from './app.service';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
+import { CabinetsModule } from './cabinets/cabinets.module';
+import { PatientsModule } from './patients/patients.module';
+import { EvolutionsModule } from './evolutions/evolutions.module';
+import { AppointmentsModule } from './appointments/appointments.module';
+import { PaymentsModule } from './payments/payments.module';
 import configuration from './config/configuration';
 import { validate } from './config/validation';
 
@@ -18,6 +23,11 @@ import { validate } from './config/validation';
     PrismaModule,
     AuthModule,
     UsersModule,
+    CabinetsModule,
+    PatientsModule,
+    EvolutionsModule,
+    AppointmentsModule,
+    PaymentsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

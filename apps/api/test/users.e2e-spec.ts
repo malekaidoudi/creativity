@@ -13,8 +13,9 @@ describe('UsersController (e2e)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
 
-  const pracEmail = `prac-${Date.now()}@kine.tn`;
-  const secEmail = `sec-${Date.now()}@kine.tn`;
+  const randomSuffix = Math.random().toString(36).substring(2, 8);
+  const pracEmail = `prac-${randomSuffix}-${Date.now()}@kine.tn`;
+  const secEmail = `sec-${randomSuffix}-${Date.now()}@kine.tn`;
   let pracToken = '';
   let secToken = '';
   let secId = '';
@@ -59,7 +60,7 @@ describe('UsersController (e2e)', () => {
   });
 
   afterAll(async () => {
-    if (prisma) {
+    if (prisma && cabinetId) {
       // Clean up test data
       await prisma.user.deleteMany({
         where: { cabinetId },
@@ -67,6 +68,8 @@ describe('UsersController (e2e)', () => {
       await prisma.cabinet.delete({
         where: { id: cabinetId },
       });
+    }
+    if (prisma) {
       await prisma.$disconnect();
     }
     if (app) {

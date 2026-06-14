@@ -1,0 +1,43 @@
+# ============================================
+# Render Blueprint - Infrastructure as Code
+# ============================================
+# Deploy: Connect this repo to Render and it will auto-detect this file
+# Docs: https://render.com/docs/blueprint-spec
+
+services:
+  # Backend API Service
+  - type: web
+    name: cabinet-kines-api
+    runtime: node
+    region: frankfurt  # EU region for Tunisia
+    plan: free  # Change to 'starter' or higher for production
+    buildCommand: |
+      npm install -g pnpm &&
+      pnpm install --frozen-lockfile &&
+      pnpm --filter @cabinet-kines/api run prisma:generate &&
+      pnpm --filter @cabinet-kines/api run build
+    startCommand: |
+      pnpm --filter @cabinet-kines/api run prisma:migrate:deploy &&
+      node apps/api/dist/main.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 3000
+      - key: DATABASE_URL
+        fromDatabase:
+          name: cabinet-kines-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGIN
+        sync: false  # Set manually to your frontend URL
+
+databases:
+  # PostgreSQL Database
+  - name: cabinet-kines-db
+    region: frankfurt
+    plan: free  # Change to 'starter' for production (persistent storage)
+    databaseName: cabinet_kines
+    user: cabinet_kines_user
