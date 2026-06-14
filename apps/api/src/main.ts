@@ -4,6 +4,9 @@ import { AppModule } from './app.module';
 import { ConfigService } from '@nestjs/config';
 import { ValidationPipe } from '@nestjs/common';
 import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
+import { TransformInterceptor } from './common/interceptors/transform.interceptor';
+import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -15,6 +18,9 @@ async function bootstrap() {
   // Security headers using Helmet
   app.use(helmet());
 
+  // Parse cookies for refresh tokens
+  app.use(cookieParser());
+
   // Configure CORS
   app.enableCors({
     origin: corsOrigins,
@@ -23,6 +29,12 @@ async function bootstrap() {
 
   // Global Prefix
   app.setGlobalPrefix('v1');
+
+  // Global Interceptors
+  app.useGlobalInterceptors(new TransformInterceptor());
+
+  // Global Filters
+  app.useGlobalFilters(new HttpExceptionFilter());
 
   // Global Validation Pipe
   app.useGlobalPipes(
