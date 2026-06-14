@@ -77,7 +77,7 @@ vercel login
 # 3. Lier le projet (depuis apps/web)
 cd apps/web
 vercel link
-
+cabinet
 # 4. Les IDs sont dans .vercel/project.json
 cat .vercel/project.json
 # {"orgId": "team_xxx", "projectId": "prj_xxx"}
