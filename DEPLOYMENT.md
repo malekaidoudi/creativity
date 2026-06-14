@@ -135,7 +135,7 @@ cat .vercel/project.json
 
 ### 2.3 Vérifier le déploiement
 - L'URL sera: `https://cabinet-kines-api.onrender.com`
-- Tester: `https://cabinet-kines-api.onrender.com/api/health`
+- Tester: `https://cabinet-kines-api.onrender.com/v1/health`
 
 ---
 
