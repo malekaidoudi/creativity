@@ -539,8 +539,8 @@ export const FinancialDashboard = ({ onRegisterPaymentClick, refreshTrigger }: F
                   Aucun paiement
                 </div>
               ) : (
-                <div className="relative w-[140px] h-[140px]">
-                  <svg width="140" height="140" viewBox="0 0 140 140">
+                <div className="relative shrink-0" style={{ width: '140px', height: '140px' }}>
+                  <svg width="140" height="140" viewBox="0 0 140 140" style={{ width: '140px', height: '140px' }} className="block mx-auto overflow-visible">
                     {(() => {
                       const radius = 50
                       const cx = 70
