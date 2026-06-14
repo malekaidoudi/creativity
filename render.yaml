@@ -13,7 +13,7 @@ services:
     plan: free  # Change to 'starter' or higher for production
     buildCommand: |
       npm install -g pnpm &&
-      pnpm install --frozen-lockfile &&
+      pnpm install &&
       pnpm --filter @cabinet-kines/api run prisma:generate &&
       pnpm --filter @cabinet-kines/api run build
     startCommand: |
