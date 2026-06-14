@@ -12,6 +12,7 @@ import { CalendarPage } from './pages/calendar/calendar-page'
 import { AppointmentDetailPage } from './pages/appointments/appointment-detail-page'
 import { BillingPage } from './pages/billing/billing-page'
 import { AppLayout } from './components/layout/app-layout'
+import { cabinetService } from './services/cabinet.service'
 import {
   Shield,
   Users,
@@ -23,6 +24,19 @@ import { Button } from './components/ui/button'
 // Dashboard / Landing Home Panel for Authenticated Users
 function DashboardHome() {
   const { user } = useAuth()
+  const [cabinetName, setCabinetName] = React.useState<string>('')
+
+  React.useEffect(() => {
+    const fetchCabinet = async () => {
+      try {
+        const cab = await cabinetService.getCabinet()
+        setCabinetName(cab.name)
+      } catch (err) {
+        console.error('Failed to fetch cabinet name:', err)
+      }
+    }
+    fetchCabinet()
+  }, [])
 
   return (
     <div className="w-full flex flex-col items-center">
@@ -32,9 +46,9 @@ function DashboardHome() {
         </h2>
 
         <p className="text-md text-muted-foreground max-w-xl leading-relaxed">
-          Cabinet ID :{' '}
-          <span className="font-mono text-xs bg-muted px-2 py-1 rounded border border-border">
-            {user?.cabinetId}
+          Cabinet :{' '}
+          <span className="font-semibold text-foreground bg-muted px-2.5 py-1 rounded border border-border">
+            {cabinetName || 'Chargement...'}
           </span>
         </p>
       </div>
