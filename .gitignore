@@ -1,9 +1,45 @@
-# Ignore everything except the CabinetKines project
-/*
-!/projects/
-/projects/*/
-!/projects/CabinetKines/
+# Local-only folders (not on GitHub)
+ai-framework/
+ai-governance/
+requirements/
 
-# Ignore ai-governance and requirements within CabinetKines
-/projects/CabinetKines/ai-governance/
-/projects/CabinetKines/requirements/
+# Dependencies
+node_modules
+.pnpm-store
+
+# Build output
+dist
+build
+.next
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# IDE
+.idea
+.vscode
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Test coverage
+coverage
+
+# Prisma
+application/api/prisma/*.db
+application/api/prisma/*.db-journal
+
+# Misc
+*.tgz
+.turbo
