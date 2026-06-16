@@ -1,0 +1,7 @@
+# CTO Review Reports Directory
+
+This directory contains review reports created by Claude CTO.
+
+Each file follows the template: `templates/review-report-template.md`
+
+Naming convention: `PHASE-XX_TASK-XX_review.md`

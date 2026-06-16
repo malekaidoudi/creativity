@@ -1,48 +1,5 @@
-# Dependencies
-node_modules
-.pnpm-store
-
-# Build output
-dist
-build
-.next
-
-# Environment
-.env
-.env.local
-.env.*.local
-
-# IDE
-.idea
-.vscode
-*.swp
-*.swo
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Logs
-logs
-*.log
-npm-debug.log*
-pnpm-debug.log*
-
-# Test coverage
-coverage
-
-# Prisma
-apps/api/prisma/*.db
-apps/api/prisma/*.db-journal
-
-# Misc
-*.tgz
-.turbo
-
-#ai-governance
-ai-governance
-PRD.md
-claude
-templates
-PRD-Mobiles-App.md
-
+# Ignore everything except the CabinetKines project
+/*
+!/projects/
+/projects/*/
+!/projects/CabinetKines/

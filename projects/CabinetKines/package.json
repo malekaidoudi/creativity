@@ -1,0 +1,25 @@
+{
+  "name": "cabinet-kines",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm --parallel --filter './application/*' run dev",
+    "dev:web": "pnpm --filter @cabinet-kines/web run dev",
+    "dev:api": "pnpm --filter @cabinet-kines/api run start:dev",
+    "build": "pnpm --parallel --filter './application/*' run build",
+    "build:web": "pnpm --filter @cabinet-kines/web run build",
+    "build:api": "pnpm --filter @cabinet-kines/api run build",
+    "lint": "pnpm --parallel --filter './application/*' run lint",
+    "test": "pnpm --parallel --filter './application/*' run test",
+    "db:migrate": "pnpm --filter @cabinet-kines/api run prisma:migrate",
+    "db:seed": "pnpm --filter @cabinet-kines/api run prisma:seed",
+    "db:studio": "pnpm --filter @cabinet-kines/api run prisma:studio"
+  },
+  "devDependencies": {
+    "husky": "^8.0.0"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=8.0.0"
+  }
+}
