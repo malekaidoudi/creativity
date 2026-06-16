@@ -3,3 +3,7 @@
 !/projects/
 /projects/*/
 !/projects/CabinetKines/
+
+# Ignore ai-governance and requirements within CabinetKines
+/projects/CabinetKines/ai-governance/
+/projects/CabinetKines/requirements/
