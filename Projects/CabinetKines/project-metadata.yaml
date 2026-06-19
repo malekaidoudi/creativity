@@ -1,0 +1,21 @@
+name: CabinetKines
+created_at: 2026-06-18T05:00:00Z
+project_type: SaaS
+
+agents:
+  architect:
+    name: Claude
+    role: CTO
+    model: claude-sonnet-4
+  developer:
+    name: Antigravity
+    role: Developer
+    model: claude-sonnet-4
+
+workflow_version: "3.0"
+status: ACTIVE
+
+last_checkpoint: 2026-06-18T05:00:00Z
+active_context:
+  type: PLANNED_TASK
+  id: TASK-06-05

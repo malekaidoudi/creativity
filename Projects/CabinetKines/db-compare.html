@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comparaison des Bases de Données</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            padding: 2rem;
+            color: #fff;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 2rem;
+            font-size: 2rem;
+            background: linear-gradient(90deg, #00d9ff, #00ff88);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        .database {
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 1.5rem;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .database.old { border-top: 4px solid #ff6b6b; }
+        .database.new { border-top: 4px solid #51cf66; }
+        .db-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .db-header .icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+        .old .db-header .icon { background: rgba(255,107,107,0.2); }
+        .new .db-header .icon { background: rgba(81,207,102,0.2); }
+        .db-header h2 { font-size: 1.25rem; font-weight: 600; }
+        .db-header .status {
+            margin-left: auto;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        .old .status { background: rgba(255,107,107,0.2); color: #ff6b6b; }
+        .new .status { background: rgba(81,207,102,0.2); color: #51cf66; }
+        .table-section {
+            margin-bottom: 1.5rem;
+        }
+        .table-section h3 {
+            font-size: 0.875rem;
+            color: #a0a0a0;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .table-section h3 .count {
+            background: rgba(255,255,255,0.1);
+            padding: 0.125rem 0.5rem;
+            border-radius: 10px;
+            font-size: 0.75rem;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.875rem;
+        }
+        th, td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        th {
+            background: rgba(255,255,255,0.05);
+            font-weight: 500;
+            color: #a0a0a0;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+        }
+        tr:hover { background: rgba(255,255,255,0.02); }
+        .role {
+            padding: 0.25rem 0.5rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        .role.PRATICIEN { background: rgba(99,102,241,0.2); color: #818cf8; }
+        .role.SECRETAIRE { background: rgba(236,72,153,0.2); color: #f472b6; }
+        .role.ADMIN { background: rgba(245,158,11,0.2); color: #fbbf24; }
+        .empty {
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+            font-style: italic;
+        }
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-top: 2rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+        .stat {
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+        }
+        .old .stat-value { color: #ff6b6b; }
+        .new .stat-value { color: #51cf66; }
+        .stat-label {
+            font-size: 0.75rem;
+            color: #666;
+            text-transform: uppercase;
+        }
+        .email { color: #00d9ff; }
+        .id { 
+            font-family: monospace; 
+            font-size: 0.7rem; 
+            color: #666;
+            max-width: 100px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+    </style>
+</head>
+<body>
+    <h1>🗄️ Comparaison des Bases de Données</h1>
+    
+    <div class="container">
+        <!-- ANCIENNE BASE -->
+        <div class="database old">
+            <div class="db-header">
+                <div class="icon">📦</div>
+                <div>
+                    <h2>Ancienne Base de Données</h2>
+                    <small style="color:#666">dpg-d8ncgnjtqb8s73d1dl3g</small>
+                </div>
+                <span class="status">ACTIVE</span>
+            </div>
+
+            <div class="table-section">
+                <h3>👥 Users <span class="count">3</span></h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Email</th>
+                            <th>Prénom</th>
+                            <th>Nom</th>
+                            <th>Rôle</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="id">ee4eca45-ecad-42b8-bf7f-e5c77df1b371</td>
+                            <td class="email">malekaidoudi@gmail.com</td>
+                            <td>Amel</td>
+                            <td>Rouinia</td>
+                            <td><span class="role SECRETAIRE">SECRETAIRE</span></td>
+                        </tr>
+                        <tr>
+                            <td class="id">d9b2a5b3-f481-4ced-ba4d-7c13f5dc5aa4</td>
+                            <td class="email">rouinias@gmail.com</td>
+                            <td>Rouinia</td>
+                            <td>Sonia</td>
+                            <td><span class="role PRATICIEN">PRATICIEN</span></td>
+                        </tr>
+                        <tr>
+                            <td class="id">c857ff53-9421-4953-ad84-66133bce7134</td>
+                            <td class="email">aidoudimalek@yahoo.com</td>
+                            <td>Malek</td>
+                            <td>Aidoudi</td>
+                            <td><span class="role PRATICIEN">PRATICIEN</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="table-section">
+                <h3>🏥 Cabinets <span class="count">2</span></h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nom</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="id">e599a1fe-b209-418f-b33c-de3bfc8a24d9</td>
+                            <td>Le Jasmin</td>
+                        </tr>
+                        <tr>
+                            <td class="id">77004b01-e20a-47be-87a0-3f0e1da2cefc</td>
+                            <td>Cabinet de réeducation Rouinia Sonia</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="table-section">
+                <h3>🧑‍🤝‍🧑 Patients <span class="count">0</span></h3>
+                <p class="empty">Aucun patient</p>
+            </div>
+
+            <div class="summary">
+                <div class="stat">
+                    <div class="stat-value">3</div>
+                    <div class="stat-label">Users</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value">2</div>
+                    <div class="stat-label">Cabinets</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value">0</div>
+                    <div class="stat-label">Patients</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- NOUVELLE BASE -->
+        <div class="database new">
+            <div class="db-header">
+                <div class="icon">🚀</div>
+                <div>
+                    <h2>Nouvelle Base de Données</h2>
+                    <small style="color:#666">dpg-d8pm2mgjs32c738s7rug</small>
+                </div>
+                <span class="status">PRODUCTION</span>
+            </div>
+
+            <div class="table-section">
+                <h3>👥 Users <span class="count">4</span></h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Email</th>
+                            <th>Prénom</th>
+                            <th>Nom</th>
+                            <th>Rôle</th>
+                            <th>Cabinet</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="email">malekaidoudi@gmail.com</td>
+                            <td>malekaidoudi@gmail.com</td>
+                            <td>Amel</td>
+                            <td><span class="role PRATICIEN">PRATICIEN</span></td>
+                            <td>EL HANA</td>
+                        </tr>
+                        <tr>
+                            <td class="email">rouinias@gmail.com</td>
+                            <td>Rouinia</td>
+                            <td>Sonia</td>
+                            <td><span class="role PRATICIEN">PRATICIEN</span></td>
+                            <td>Cabinet Rouinia Sonia</td>
+                        </tr>
+                        <tr>
+                            <td class="email">aidoudimalek@yahoo.com</td>
+                            <td>Malek</td>
+                            <td>Aidoudi</td>
+                            <td><span class="role PRATICIEN">PRATICIEN</span></td>
+                            <td>Le Jasmin</td>
+                        </tr>
+                        <tr>
+                            <td class="email">malekaidoudi1@gmail.com</td>
+                            <td>Amel</td>
+                            <td>Rouinia</td>
+                            <td><span class="role SECRETAIRE">SECRETAIRE</span></td>
+                            <td>Le Jasmin</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="table-section">
+                <h3>🏥 Cabinets <span class="count">3</span></h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nom</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="id">6ff8c867-3ade-4c0b-8712-42d3317798d6</td>
+                            <td>EL HANA</td>
+                        </tr>
+                        <tr>
+                            <td class="id">e599a1fe-b209-418f-b33c-de3bfc8a24d9</td>
+                            <td>Le Jasmin</td>
+                        </tr>
+                        <tr>
+                            <td class="id">77004b01-e20a-47be-87a0-3f0e1da2cefc</td>
+                            <td>Cabinet de réeducation Rouinia Sonia</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="table-section">
+                <h3>🧑‍🤝‍🧑 Patients <span class="count">0</span></h3>
+                <p class="empty">Aucun patient</p>
+            </div>
+
+            <div class="summary">
+                <div class="stat">
+                    <div class="stat-value">4</div>
+                    <div class="stat-label">Users</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value">3</div>
+                    <div class="stat-label">Cabinets</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value">0</div>
+                    <div class="stat-label">Patients</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div style="text-align:center; margin-top:2rem; color:#51cf66; font-size:0.875rem;">
+        ✅ <strong>Migration terminée !</strong> Tous les utilisateurs et cabinets ont été migrés avec succès.
+    </div>
+</body>
+</html>

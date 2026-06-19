@@ -1,0 +1,22 @@
+workflow:
+  version: "3.0"
+
+  adhoc:
+    max_nested_depth: 5
+    default_priority: "MEDIUM"
+    allowed_status_transitions:
+      - ["OPEN", "IN_PROGRESS"]
+      - ["IN_PROGRESS", "BLOCKED"]
+      - ["IN_PROGRESS", "COMPLETED"]
+      - ["BLOCKED", "IN_PROGRESS"]
+      - ["OPEN", "CANCELLED"]
+
+  snapshots:
+    auto_create_before:
+      - "change_request"
+      - "major_refactor"
+      - "mass_generation"
+    retention_count: 10
+
+  checkpoint:
+    auto_save_interval_minutes: 5

@@ -268,6 +268,10 @@ docker-compose down
 - Reconstruire après modification des variables
 
 ---
+NOTES: 
+- Le backend est sur render compte "crechemimaelghalia@gmail.com"
+- Le frontend est sur Vercel compte lier a github "malekaidoudi@gmail.com"
+---
 
 ## Coûts Estimés
 
