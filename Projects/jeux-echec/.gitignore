@@ -1,0 +1,57 @@
+# AI Governance (never track internal workflow files)
+.ai-governance/
+ai-governance/
+requirements/
+
+# Unity generated files
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+
+# IDE / Editor
+/.vs/
+/.idea/
+*.csproj
+*.sln
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# OS generated
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Build artifacts
+*.apk
+*.aab
+*.ipa
+*.app
+*.exe
+*.dll
+*.so
+*.framework
+
+# Unity Cloud Build
+/UnityCloudBuild/
+
+# Asset Store tools
+/Assets/AssetStoreTools*
+
+# Memory captures, profiler data
+*.mem
+*.snap
+
+# Optional: ignore auto-generated meta for empty folders if needed
+# (we commit meta files for tracked assets)
