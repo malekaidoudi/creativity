@@ -25,7 +25,7 @@ from ..design import spacing as s
 from ..design.typography import Fonts
 
 
-class PhaseHeader(QWidget):
+class PhaseHeader(QFrame):
     """Clickable header for phase accordion."""
 
     clicked = Signal()
@@ -40,6 +40,7 @@ class PhaseHeader(QWidget):
         parent=None
     ):
         super().__init__(parent)
+        self.setObjectName("phaseHeader")
         self._expanded = False
         self._is_current = is_current
         self._phase_id = phase_id
@@ -58,31 +59,25 @@ class PhaseHeader(QWidget):
         layout.addWidget(self._chevron)
 
         # Phase indicator dot
-        dot_color = c.ACCENT if is_current else c.SUCCESS if completed == total else c.TEXT_TERTIARY
         self._dot = QLabel("●")
-        self._dot.setStyleSheet(f"color: {dot_color}; font-size: 12px;")
         self._dot.setFixedWidth(16)
+        self._dot.setFont(Fonts.label(12))
         layout.addWidget(self._dot)
 
         # Phase ID
-        id_label = QLabel(phase_id)
-        id_label.setFont(Fonts.label(11))
-        id_label.setStyleSheet(f"color: {c.TEXT_TERTIARY};")
-        id_label.setFixedWidth(80)
-        layout.addWidget(id_label)
+        self._id_label = QLabel(phase_id)
+        self._id_label.setFont(Fonts.label(11))
+        self._id_label.setStyleSheet(f"color: {c.TEXT_TERTIARY};")
+        self._id_label.setFixedWidth(80)
+        layout.addWidget(self._id_label)
 
         # Phase name
-        name_label = QLabel(phase_name)
-        name_label.setFont(Fonts.heading(13))
-        name_style = f"color: {c.TEXT_PRIMARY};" if is_current else f"color: {c.TEXT_SECONDARY};"
-        name_label.setStyleSheet(name_style)
-        layout.addWidget(name_label, 1)
+        self._name_label = QLabel(phase_name)
+        self._name_label.setFont(Fonts.heading(13))
+        layout.addWidget(self._name_label, 1)
 
         # Progress
-        progress = int((completed / total) * 100) if total > 0 else 0
-        progress_text = f"{completed}/{total}"
-
-        self._progress_label = QLabel(progress_text)
+        self._progress_label = QLabel("")
         self._progress_label.setFont(Fonts.label(11))
         self._progress_label.setStyleSheet(f"color: {c.TEXT_TERTIARY};")
         layout.addWidget(self._progress_label)
@@ -96,37 +91,117 @@ class PhaseHeader(QWidget):
         """)
 
         self._progress_fill = QWidget(self._progress_bar)
-        fill_width = int(60 * progress / 100)
-        fill_color = c.SUCCESS if progress == 100 else c.ACCENT if is_current else c.TEXT_TERTIARY
-        self._progress_fill.setFixedSize(fill_width, 4)
         self._progress_fill.setStyleSheet(f"""
-            background-color: {fill_color};
             border-radius: 2px;
         """)
         layout.addWidget(self._progress_bar)
 
         # Percentage
-        pct_label = QLabel(f"{progress}%")
-        pct_label.setFont(Fonts.label(11))
-        pct_color = c.SUCCESS if progress == 100 else c.ACCENT if is_current else c.TEXT_TERTIARY
-        pct_label.setStyleSheet(f"color: {pct_color};")
-        pct_label.setFixedWidth(36)
-        pct_label.setAlignment(Qt.AlignmentFlag.AlignRight)
-        layout.addWidget(pct_label)
+        self._pct_label = QLabel("")
+        self._pct_label.setFont(Fonts.label(11))
+        self._pct_label.setFixedWidth(36)
+        self._pct_label.setAlignment(Qt.AlignmentFlag.AlignRight)
+        layout.addWidget(self._pct_label)
 
-        # Styling
-        self._update_style()
+        # Initialize bind cache
+        self._bound_phase_id = None
+        self._bound_completed = None
+        self._bound_total = None
+        self._bound_is_current = None
+        self._bound_expanded = None
+        self._bound_fill_color = None
+        self._rendered_as_current = None
+
+        # Bind initial content
+        self.bind(phase_id, phase_name, completed, total, is_current, False)
+
+    def bind(
+        self,
+        phase_id: str,
+        phase_name: str,
+        completed: int,
+        total: int,
+        is_current: bool = False,
+        expanded: bool = False,
+        depth: int = 0
+    ):
+        from PySide6.QtGui import QColor, QPalette
+        
+        # Check if values changed (O(1) exit check)
+        if (
+            self._bound_phase_id == phase_id
+            and self._bound_completed == completed
+            and self._bound_total == total
+            and self._bound_is_current == is_current
+            and self._bound_expanded == expanded
+            and getattr(self, "_bound_depth", None) == depth
+        ):
+            return
+
+        self._bound_phase_id = phase_id
+        self._bound_completed = completed
+        self._bound_total = total
+        self._bound_is_current = is_current
+        self._bound_expanded = expanded
+        self._bound_depth = depth
+
+        left_margin = 12 + depth * 20
+        self.layout().setContentsMargins(left_margin, 0, 12, 0)
+
+        self._phase_id = phase_id
+        self._is_current = is_current
+        self._id_label.setText(phase_id)
+        self._name_label.setText(phase_name)
+
+        progress = int((completed / total) * 100) if total > 0 else 0
+        self._progress_label.setText(f"{completed}/{total}")
+
+        # Update progress bar
+        fill_width = int(60 * progress / 100)
+        self._progress_fill.setFixedSize(fill_width, 4)
+        fill_color = c.SUCCESS if progress == 100 else c.ACCENT if is_current else c.TEXT_TERTIARY
+        
+        if self._bound_fill_color != fill_color:
+            self._bound_fill_color = fill_color
+            self._progress_fill.setStyleSheet(f"background-color: {fill_color}; border-radius: 2px;")
+
+        # Update percent label
+        self._pct_label.setText(f"{progress}%")
+        pct_color = c.SUCCESS if progress == 100 else c.ACCENT if is_current else c.TEXT_TERTIARY
+        
+        pal = self._pct_label.palette()
+        pal.setColor(QPalette.ColorRole.WindowText, QColor(pct_color))
+        self._pct_label.setPalette(pal)
+
+        # Update indicator dot
+        dot_color = c.ACCENT if is_current else c.SUCCESS if completed == total else c.TEXT_TERTIARY
+        pal = self._dot.palette()
+        pal.setColor(QPalette.ColorRole.WindowText, QColor(dot_color))
+        self._dot.setPalette(pal)
+
+        name_color = c.TEXT_PRIMARY if is_current else c.TEXT_SECONDARY
+        pal = self._name_label.palette()
+        pal.setColor(QPalette.ColorRole.WindowText, QColor(name_color))
+        self._name_label.setPalette(pal)
+
+        # Only update stylesheet when is_current changes
+        if self._rendered_as_current != is_current:
+            self._rendered_as_current = is_current
+            self._update_style()
+            
+        self.set_expanded(expanded)
+        self._update_column_visibilities()
 
     def _update_style(self):
         border_color = c.ACCENT if self._is_current else c.BORDER_SUBTLE
         bg = c.BG_TERTIARY if self._is_current else c.BG_SECONDARY
         self.setStyleSheet(f"""
-            PhaseHeader {{
+            QFrame#phaseHeader {{
                 background-color: {bg};
                 border: 1px solid {border_color};
                 border-radius: 6px;
             }}
-            PhaseHeader:hover {{
+            QFrame#phaseHeader:hover {{
                 background-color: {c.BG_QUATERNARY};
             }}
         """)
@@ -134,6 +209,23 @@ class PhaseHeader(QWidget):
     def set_expanded(self, expanded: bool):
         self._expanded = expanded
         self._chevron.setText("▼" if expanded else "▶")
+
+    def _update_column_visibilities(self):
+        w = self.width()
+        show_details = w > s.BREAKPOINT_NARROW
+        show_medium = w > s.BREAKPOINT_ULTRA_NARROW
+
+        self._id_label.setVisible(show_details)
+        self._progress_label.setVisible(show_details)
+        self._progress_bar.setVisible(show_medium)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._update_column_visibilities()
+
+    def minimumSizeHint(self):
+        from PySide6.QtCore import QSize
+        return QSize(100, 48)
 
     def mousePressEvent(self, event):
         self.clicked.emit()

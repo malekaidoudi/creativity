@@ -1,14 +1,23 @@
 # Implementation Plan Template
 
-## Overview
-[High-level description of the implementation]
+## Objective
+[High-level description of the implementation and task goals]
 
-## Tasks
-- [ ] Task 1
-- [ ] Task 2
+## Technical Approach
+[Architecture, design decisions, data models, APIs, and key patterns]
 
-## Technical Details
-[Architecture, data models, API changes]
+## Step-by-Step Execution
+[Detailed, ordered sequence of implementation steps]
 
-## Testing Strategy
-[How to test the implementation]
+## Files to Create/Modify
+- [NEW] [file path relative to project root]
+- [MODIFY] [file path relative to project root]
+
+## Dependencies
+[Prerequisites, required libraries, tools, or dependencies on other tasks]
+
+## Risks
+[Potential architecture, performance, or compatibility risks, and mitigation strategies]
+
+## Validation Criteria
+[Testing strategy and verification plans to prove correctness]

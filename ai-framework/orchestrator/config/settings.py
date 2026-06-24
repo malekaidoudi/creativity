@@ -29,13 +29,17 @@ class Settings:
         return self.projects_dir / project_name
 
     def get_ai_governance_path(self, project_name: str) -> Path:
-        return self.get_project_path(project_name) / "ai-governance"
+        proj_path = self.get_project_path(project_name)
+        hidden = proj_path / ".ai-governance"
+        if hidden.exists():
+            return hidden
+        return proj_path / "ai-governance"
 
     def get_status_path(self, project_name: str) -> Path:
         return self.get_ai_governance_path(project_name) / "status.md"
 
     def get_requirements_path(self, project_name: str) -> Path:
-        return self.get_project_path(project_name) / "requirements"
+        return self.get_ai_governance_path(project_name) / "requirements"
 
     def get_reports_path(self, project_name: str) -> Path:
         return self.get_ai_governance_path(project_name) / "reports"

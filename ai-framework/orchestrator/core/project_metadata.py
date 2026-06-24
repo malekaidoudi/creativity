@@ -29,6 +29,9 @@ class ProjectMetadata:
     status: str = "ACTIVE"
     last_checkpoint: str = ""
     active_context: dict = field(default_factory=lambda: {"type": "IDLE", "id": ""})
+    source_prd_path: str = ""
+    plan_iterations: dict[str, int] = field(default_factory=dict)
+    dev_iterations: dict[str, int] = field(default_factory=dict)
 
     def to_dict(self) -> dict:
         data = asdict(self)
@@ -65,7 +68,7 @@ class ProjectMetadataManager:
         AtomicWriter.write_yaml(path, data)
 
     @staticmethod
-    def create(project_root: Path, name: str, project_type: str = "SaaS") -> ProjectMetadata:
+    def create(project_root: Path, name: str, project_type: str = "SaaS", source_prd_path: str = "") -> ProjectMetadata:
         """Create initial metadata for a new project."""
         metadata = ProjectMetadata(
             name=name,
@@ -73,6 +76,7 @@ class ProjectMetadataManager:
             project_type=project_type,
             workflow_version="3.0",
             status="ACTIVE",
+            source_prd_path=source_prd_path,
         )
         ProjectMetadataManager.save(project_root, metadata)
         return metadata

@@ -64,7 +64,7 @@ class ValidationEngine:
         if expected_prompt_id not in response_text:
             # Allow if the response doesn't explicitly mention the prompt ID,
             # but warn. Strict mode: require mention.
-            errors.append(
+            Logger.warn(
                 f"Response does not reference expected prompt '{expected_prompt_id}'."
             )
 
@@ -73,23 +73,68 @@ class ValidationEngine:
             marker in response_text for marker in self.REQUIRED_SECTIONS
         )
         if not has_headers:
-            errors.append(
+            Logger.warn(
                 "Response lacks structural markdown headers (## or ###)."
             )
 
         # 4. Workflow step compatibility
-        current_step = current_status.workflow_step
-        if current_step and not self.prompt_engine.is_valid_transition(
-            current_step, expected_prompt_id
+        current_step = (current_status.workflow_step or "").strip()
+        expected_id = (expected_prompt_id or "").strip()
+        if current_step and current_step != expected_id and not self.prompt_engine.is_valid_transition(
+            current_step, expected_id
         ):
             errors.append(
-                f"Prompt '{expected_prompt_id}' is not a valid transition "
+                f"Prompt '{expected_id}' is not a valid transition "
                 f"from current step '{current_step}'."
             )
 
         # 5. Minimum length check
         if len(response_text.strip()) < 100:
             errors.append("Response is too short (< 100 chars). Likely incomplete.")
+
+        # 6. Template section checks
+        expected_id = (expected_prompt_id or "").strip()
+        TEMPLATE_SECTIONS = {
+            "PROMPT-001": [
+                "## Objective",
+                "## Technical Approach",
+                "## Step-by-Step Execution",
+                "## Files to Create/Modify",
+                "## Dependencies",
+                "## Risks",
+                "## Validation Criteria",
+            ],
+            "PROMPT-001_CORRECTION": [
+                "## Objective",
+                "## Technical Approach",
+                "## Step-by-Step Execution",
+                "## Files to Create/Modify",
+                "## Dependencies",
+                "## Risks",
+                "## Validation Criteria",
+            ],
+            "PROMPT-002": ["## Review Scope", "## Findings", "## Recommendations", "## Approved By"],
+            "PROMPT-003": ["## Sprint/Phase", "## Completed Work", "## Challenges Faced", "## Code Quality Metrics"],
+            "PROMPT-003_CORRECTION": ["## Sprint/Phase", "## Completed Work", "## Challenges Faced", "## Code Quality Metrics"],
+            "PROMPT-004": ["## Review Scope", "## Findings", "## Recommendations", "## Approved By"],
+        }
+        required_headers = TEMPLATE_SECTIONS.get(expected_id, [])
+        for header in required_headers:
+            clean_name = re.sub(r'^[#\s]+', '', header).strip()
+            level = header.count('#')
+            
+            # Build a robust regex pattern tolerant of spaces around slashes, hyphens, and between words
+            escaped_name = re.escape(clean_name)
+            # Allow any amount of whitespace between words
+            escaped_name = re.sub(r'\\\s+| ', r'\\s+', escaped_name)
+            # Allow optional whitespace around slashes
+            escaped_name = escaped_name.replace('/', r'\s*/\s*')
+            # Allow optional whitespace around hyphens
+            escaped_name = escaped_name.replace(r'\-', r'\s*-\s*')
+            
+            pattern = rf"^{r'#' * level}\s*(?:\d+[\s\.\-]+\s*)?{escaped_name}\b"
+            if not any(re.match(pattern, line.strip(), re.IGNORECASE) for line in response_text.splitlines()):
+                errors.append(f"Missing required section header '{header}' matching the template.")
 
         is_valid = len(errors) == 0
         if is_valid:
@@ -118,7 +163,7 @@ class ValidationEngine:
 
         # Also verify the next transition exists
         next_prompt = self.prompt_engine.get_next_prompt(status.workflow_step)
-        if next_prompt is None and status.workflow_step != "":
+        if next_prompt is None and status.workflow_step not in ("", "PROMPT-005"):
             errors.append(
                 f"No valid transition from '{status.workflow_step}'. "
                 f"Workflow may be complete."

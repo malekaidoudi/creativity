@@ -35,11 +35,14 @@ class PromptEngine:
     # VALID TRANSITIONS — state machine enforcement
     VALID_TRANSITIONS = {
         "": ["PROMPT-000"],
-        "PROMPT-000": ["PROMPT-001"],
+        "PROMPT-000": ["PROMPT-001", "PROMPT-000_CORRECTION"],
+        "PROMPT-000_CORRECTION": ["PROMPT-001", "PROMPT-000_CORRECTION"],
         "PROMPT-001": ["PROMPT-002"],
-        "PROMPT-002": ["PROMPT-003"],
+        "PROMPT-001_CORRECTION": ["PROMPT-002"],
+        "PROMPT-002": ["PROMPT-003", "PROMPT-001_CORRECTION"],
         "PROMPT-003": ["PROMPT-004"],
-        "PROMPT-004": ["PROMPT-005"],
+        "PROMPT-003_CORRECTION": ["PROMPT-004"],
+        "PROMPT-004": ["PROMPT-005", "PROMPT-003_CORRECTION"],
         "PROMPT-005": [],
         "PROMPT-100": ["PROMPT-101"],
         "PROMPT-101": [],
@@ -88,7 +91,7 @@ class PromptEngine:
             # Find the prompt header line
             header_idx = None
             for i, line in enumerate(lines):
-                if re.match(r"^PROMPT-\d+\s*—", line):
+                if re.match(r"^PROMPT-[a-zA-Z0-9_-]+\s*—", line):
                     header_idx = i
                     break
 
@@ -96,7 +99,7 @@ class PromptEngine:
                 continue
 
             header = lines[header_idx]
-            match = re.match(r"^(PROMPT-\d+)\s*—\s*(.+)$", header)
+            match = re.match(r"^(PROMPT-[a-zA-Z0-9_-]+)\s*—\s*(.+)$", header)
             if not match:
                 continue
 

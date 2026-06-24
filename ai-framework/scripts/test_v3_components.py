@@ -92,7 +92,13 @@ def test_snapshot_manager():
         mgr = SnapshotManager(Path(tmpdir))
         snap = mgr.create(
             trigger="test",
-            status={"phase": "init"},
+            status={
+                "phase": "init",
+                "current_context": {
+                    "type": "IDLE",
+                    "id": ""
+                }
+            },
             active_ahwi=[],
             last_event_index=-1,
             workflow_version="3.0",
@@ -115,10 +121,11 @@ def test_timeline_engine():
 
     # Minimal phase mock
     class FakePhase:
-        def __init__(self, id_, name, tasks):
+        def __init__(self, id_, name, tasks, status="PENDING"):
             self.id = id_
             self.name = name
             self.tasks = tasks
+            self.status = status
 
     class FakeTask:
         def __init__(self, id_, name, priority):
@@ -133,7 +140,7 @@ def test_timeline_engine():
         AdHocTask(
             id="AHWI-1", creator="me", created_at="now", priority="MEDIUM",
             status="PENDING", reason="hotfix", expected_impact="low",
-            linked_task="T1", parent_context="",
+            resolution="", linked_task="T1", parent_context="",
         ),
     ]
     events = []
@@ -156,6 +163,7 @@ def test_project_metadata():
     with tempfile.TemporaryDirectory() as tmpdir:
         root = Path(tmpdir)
         mgr = ProjectMetadataManager()
+        mgr.create(root, "TestProject")
         mgr.update_checkpoint(root, "PLANNED_TASK", "TASK-01")
         meta = mgr.load(root)
         assert meta is not None
@@ -260,6 +268,30 @@ def test_recovery_manager():
         report4 = mgr4.run_recovery()
         assert report4.timeline_corruption_detected
         assert 2 in report4.corrupted_event_lines  # Second line is invalid JSON
+
+        # Test 5: Empty lock file
+        lock_file = gov_dir / "workflow.lock"
+        lock_file.write_text("")
+        mgr5 = RecoveryManager(gov_dir)
+        report5 = mgr5.run_recovery()
+        assert report5.stale_locks_cleared == 1
+        assert not lock_file.exists()
+
+        # Test 6: Invalid JSON lock file
+        lock_file = gov_dir / "workflow.lock"
+        lock_file.write_text("{invalid json")
+        mgr6 = RecoveryManager(gov_dir)
+        report6 = mgr6.run_recovery()
+        assert report6.stale_locks_cleared == 1
+        assert not lock_file.exists()
+
+        # Test 7: Partially written JSON lock file
+        lock_file = gov_dir / "workflow.lock"
+        lock_file.write_text('{"owner": "test"')
+        mgr7 = RecoveryManager(gov_dir)
+        report7 = mgr7.run_recovery()
+        assert report7.stale_locks_cleared == 1
+        assert not lock_file.exists()
 
         print("  recovery_manager: PASS")
 

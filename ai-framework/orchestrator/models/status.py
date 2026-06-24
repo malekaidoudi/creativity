@@ -41,10 +41,10 @@ class Status:
             "# Status",
             "",
             "## Phase",
-            f"- Current: {self.phase}",
+            f"- **Current:** {self.phase}",
             "",
             "## Workflow Step",
-            f"- Current: {self.workflow_step}",
+            f"- **Current:** {self.workflow_step}",
             "",
             "## Current Context",
             f"- type: {self.current_context.get('type', 'IDLE')}",
@@ -53,11 +53,11 @@ class Status:
             "## Next Action",
         ]
         prompt = self.next_action.get("prompt", "")
-        lines.append(f"- Prompt: {prompt}")
+        lines.append(f"- **Prompt:** {prompt}")
         lines += [
             "",
             "## Validation",
-            f"- State: {self.validation_state}",
+            f"- **State:** {self.validation_state}",
             "",
         ]
         return "\n".join(lines)
@@ -67,3 +67,13 @@ class Status:
 
     def set_current_context(self, context_type: str, context_id: str) -> None:
         self.current_context = {"type": context_type, "id": context_id}
+
+    @property
+    def task(self) -> str:
+        """Backward compatibility for task identifier."""
+        return self.current_context.get("id", "")
+
+    @task.setter
+    def task(self, value: str) -> None:
+        """Backward compatibility to set task identifier."""
+        self.current_context["id"] = value

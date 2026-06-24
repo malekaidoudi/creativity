@@ -20,7 +20,7 @@ def main():
     app.setStyleSheet(generate_stylesheet())
 
     window = MainWindow()
-    window.show()
+    window.showMaximized()
     sys.exit(app.exec())
 
 

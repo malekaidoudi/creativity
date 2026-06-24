@@ -32,8 +32,13 @@ class PhasesParser:
         scope_lines: list[str] = []
 
         for line in raw.splitlines():
-            # Phase header: ## PHASE-01: Name
-            phase_match = re.match(r"^##\s+(PHASE-\d+):\s*(.+)$", line)
+            # Major Phase header: # PHASE I: Name or # PHASE 1: Name or # PHASE-I: Name
+            major_phase_match = re.match(r"^#\s+(PHASE[\s-](?:[IVX]+|\d+)):\s*(.+)$", line, re.IGNORECASE)
+            
+            # Sub-Phase header: ## PHASE-01: Name
+            sub_phase_match = re.match(r"^##\s+(PHASE-\d+):\s*(.+)$", line)
+            
+            phase_match = major_phase_match or sub_phase_match
             if phase_match:
                 if current_task:
                     current_task.scope = "\n".join(scope_lines).strip()
@@ -44,9 +49,19 @@ class PhasesParser:
                     current_task = None
                 if current_phase:
                     phases.append(current_phase)
+                
+                raw_id = phase_match.group(1).upper().replace(" ", "-")
+                raw_name = phase_match.group(2).strip()
+                
+                # Determine status
+                status = "PENDING"
+                if "LOCKED" in raw_name.upper():
+                    status = "LOCKED"
+                    
                 current_phase = PhaseDTO_v1(
-                    id=phase_match.group(1),
-                    name=phase_match.group(2).strip(),
+                    id=raw_id,
+                    name=raw_name,
+                    status=status,
                 )
                 continue
 
@@ -58,9 +73,12 @@ class PhasesParser:
                 if current_phase.objective == "":
                     # Read lines until next header
                     stripped = line.strip()
-                    if stripped and not stripped.startswith("#") and not stripped.startswith("|"):
-                        current_phase.objective = stripped
-                    continue
+                    if stripped:
+                        if stripped.startswith("#") or stripped.startswith("|"):
+                            pass
+                        else:
+                            current_phase.objective = stripped
+                            continue
 
             # Duration under a phase
             dur_match = re.match(r"^###\s*Duration\s*$", line, re.IGNORECASE)

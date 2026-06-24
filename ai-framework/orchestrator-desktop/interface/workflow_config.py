@@ -60,7 +60,7 @@ MAIN_SEQUENCE: list[WorkflowStepConfig] = [
 # ── CHANGE REQUEST SEQUENCE ──
 CHANGE_REQUEST_SEQUENCE: list[WorkflowStepConfig] = [
     WorkflowStepConfig("PROMPT-100", "Change Request Analysis", "Architect Agent",  "Analyze change request impact"),
-    WorkflowStepConfig("PROMPT-101", "Change Execution",      "Developer Agent",  "Execute approved changes"),
+    WorkflowStepConfig("PROMPT-101", "Change Execution",      "Architect Agent",  "Execute approved changes"),
 ]
 
 # ── INDEX for fast lookup ──

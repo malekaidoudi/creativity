@@ -3,6 +3,7 @@ from pathlib import Path
 from datetime import datetime
 
 from orchestrator.models.project import Project
+from orchestrator.core.atomic_writer import AtomicWriter
 
 
 class FileManager:
@@ -30,17 +31,20 @@ class FileManager:
         return [
             p.name
             for p in projects_dir.iterdir()
-            if p.is_dir() and (p / "ai-governance" / "status.md").exists()
+            if p.is_dir() and (
+                (p / "ai-governance" / "status.md").exists() or
+                (p / ".ai-governance" / "status.md").exists()
+            )
         ]
 
     @staticmethod
     def save_response(project: Project, prompt_id: str, response_text: str) -> Path:
-        reports_dir = project.reports_path
+        reports_dir = project.reports_path / "reponses"
         reports_dir.mkdir(parents=True, exist_ok=True)
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         filename = f"{prompt_id}_{timestamp}.md"
         filepath = reports_dir / filename
-        FileManager.write_text(
+        AtomicWriter.write_text(
             filepath,
             f"# Response: {prompt_id}\n\n**Timestamp:** {timestamp}\n\n---\n\n{response_text}\n",
         )

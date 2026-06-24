@@ -62,6 +62,7 @@ class AHWIManager:
         priority: str = "MEDIUM",
         linked_task: str = "",
         parent_context: str = "",
+        custom_prompt: str = "",
     ) -> AdHocTask:
         """Create a new AHWI file."""
         next_id = self._get_next_id()
@@ -76,6 +77,7 @@ class AHWIManager:
             resolution="",
             linked_task=linked_task,
             parent_context=parent_context,
+            custom_prompt=custom_prompt,
         )
         path = self._dir / f"{next_id}.md"
         AtomicWriter.write_text(path, ahwi.to_markdown())

@@ -12,11 +12,14 @@ class Project:
 
     @property
     def ai_governance_path(self) -> Path:
+        hidden = self.root_path / ".ai-governance"
+        if hidden.exists():
+            return hidden
         return self.root_path / "ai-governance"
 
     @property
     def requirements_path(self) -> Path:
-        return self.root_path / "requirements"
+        return self.ai_governance_path / "requirements"
 
     @property
     def status_file(self) -> Path:

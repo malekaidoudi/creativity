@@ -15,6 +15,7 @@ import uuid
 from pathlib import Path
 from dataclasses import dataclass
 from typing import Optional
+from orchestrator.core.atomic_writer import AtomicWriter
 
 logger = logging.getLogger(__name__)
 
@@ -152,11 +153,11 @@ class WorkflowLockManager:
 
     def _write(self, lock: WorkflowLock) -> None:
         self._path.parent.mkdir(parents=True, exist_ok=True)
-        self._path.write_text(json.dumps({
+        AtomicWriter.write_json(self._path, {
             "owner": lock.owner,
             "operation": lock.operation,
             "process_id": lock.process_id,
             "instance_id": lock.instance_id,
             "created_at": lock.created_at,
             "expires_at": lock.expires_at,
-        }))
+        })

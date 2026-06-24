@@ -108,6 +108,7 @@ class StatusManager:
             rf"^\s*{field_name}:\s*(.+)$",
             rf"^\s*-\s*\*\*{field_name}:\*\*\s*(.+)$",
             rf"^\s*\*\*{field_name}:\*\*\s*(.+)$",
+            rf"^\s*-\s*{field_name}:\s*(.+)$",
         ]
         for line in section.splitlines():
             for pattern in patterns:

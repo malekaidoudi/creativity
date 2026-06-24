@@ -13,27 +13,52 @@ class ClipboardManager:
 
     @staticmethod
     def copy(text: str) -> bool:
-        if not PYPERCLIP_AVAILABLE:
-            Logger.error("pyperclip not installed. Run: pip install pyperclip")
-            return False
+        if PYPERCLIP_AVAILABLE:
+            try:
+                pyperclip.copy(text)
+                return True
+            except Exception as e:
+                Logger.error(f"pyperclip copy failed, trying PySide6 fallback: {e}")
+        
+        # PySide6 fallback
         try:
-            pyperclip.copy(text)
-            return True
+            from PySide6.QtWidgets import QApplication
+            clipboard = QApplication.clipboard()
+            if clipboard:
+                clipboard.setText(text)
+                return True
         except Exception as e:
-            Logger.error(f"Clipboard copy failed: {e}")
-            return False
+            Logger.error(f"PySide6 clipboard copy failed: {e}")
+            
+        Logger.error("pyperclip not installed and PySide6 fallback failed.")
+        return False
 
     @staticmethod
     def paste() -> str:
-        if not PYPERCLIP_AVAILABLE:
-            Logger.error("pyperclip not installed.")
-            return ""
+        if PYPERCLIP_AVAILABLE:
+            try:
+                return pyperclip.paste()
+            except Exception as e:
+                Logger.error(f"pyperclip paste failed, trying PySide6 fallback: {e}")
+                
+        # PySide6 fallback
         try:
-            return pyperclip.paste()
+            from PySide6.QtWidgets import QApplication
+            clipboard = QApplication.clipboard()
+            if clipboard:
+                return clipboard.text()
         except Exception as e:
-            Logger.error(f"Clipboard paste failed: {e}")
-            return ""
+            Logger.error(f"PySide6 clipboard paste failed: {e}")
+            
+        Logger.error("pyperclip not installed and PySide6 fallback failed.")
+        return ""
 
     @staticmethod
     def is_available() -> bool:
-        return PYPERCLIP_AVAILABLE
+        if PYPERCLIP_AVAILABLE:
+            return True
+        try:
+            from PySide6.QtWidgets import QApplication
+            return QApplication.instance() is not None
+        except Exception:
+            return False

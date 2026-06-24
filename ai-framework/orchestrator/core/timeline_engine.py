@@ -47,7 +47,7 @@ class TimelineEngine:
                 id=phase.id,
                 type="PHASE",
                 name=phase.name,
-                status="PENDING",
+                status=phase.status,
                 priority="",
                 origin="PLANNED",
             ))
@@ -65,7 +65,7 @@ class TimelineEngine:
         event_lookup = {(e.event_type, e.task_id): e for e in events}
         for item in planned_items:
             if item.type == "PLANNED_TASK":
-                if ("TASK_COMPLETED", item.id) in event_lookup:
+                if ("TASK_COMPLETED", item.id) in event_lookup or ("TASK_APPROVED", item.id) in event_lookup:
                     item.status = "COMPLETED"
                 elif ("TASK_INTERRUPTED", item.id) in event_lookup:
                     item.status = "INTERRUPTED"
@@ -73,18 +73,69 @@ class TimelineEngine:
                     item.status = "IN_PROGRESS"
 
         # Resolve phase states from task states
+        import re
         for i, item in enumerate(planned_items):
             if item.type == "PHASE":
-                # Find all tasks in this phase
+                # Find all tasks directly under this phase
                 phase_tasks = []
                 j = i + 1
                 while j < len(planned_items) and planned_items[j].type == "PLANNED_TASK":
                     phase_tasks.append(planned_items[j])
                     j += 1
-                if all(t.status == "COMPLETED" for t in phase_tasks):
-                    item.status = "COMPLETED"
-                elif any(t.status == "IN_PROGRESS" or t.status == "INTERRUPTED" for t in phase_tasks):
-                    item.status = "IN_PROGRESS"
+                
+                if phase_tasks:
+                    if all(t.status == "COMPLETED" for t in phase_tasks):
+                        item.status = "COMPLETED"
+                    elif any(t.status == "IN_PROGRESS" or t.status == "INTERRUPTED" for t in phase_tasks):
+                        item.status = "IN_PROGRESS"
+                    else:
+                        item.status = "PENDING"
+                else:
+                    # No direct tasks. Check if it's a major phase (e.g. PHASE-I)
+                    is_sub_phase = bool(re.match(r"^PHASE-\d+$", item.id))
+                    if not is_sub_phase:
+                        # Major phase. Look forward to find all tasks until the next major phase
+                        major_tasks = []
+                        k = i + 1
+                        while k < len(planned_items):
+                            next_item = planned_items[k]
+                            if next_item.type == "PHASE" and not re.match(r"^PHASE-\d+$", next_item.id):
+                                break
+                            if next_item.type == "PLANNED_TASK":
+                                major_tasks.append(next_item)
+                            k += 1
+                        
+                        if major_tasks:
+                            if all(t.status == "COMPLETED" for t in major_tasks):
+                                item.status = "COMPLETED"
+                            elif any(t.status == "IN_PROGRESS" or t.status == "INTERRUPTED" for t in major_tasks):
+                                item.status = "IN_PROGRESS"
+                            else:
+                                item.status = "PENDING"
+                        else:
+                            if "LOCKED" in item.name.upper() or item.status == "LOCKED":
+                                item.status = "LOCKED"
+                            else:
+                                item.status = "PENDING"
+                    else:
+                        if "LOCKED" in item.name.upper() or item.status == "LOCKED":
+                            item.status = "LOCKED"
+                        else:
+                            item.status = "PENDING"
+
+        # Resolve unlock state sequentially for major phases
+        last_major_completed = True
+        for item in planned_items:
+            if item.type == "PHASE":
+                is_sub = bool(re.match(r"^PHASE-\d+$", item.id))
+                if not is_sub:
+                    if "LOCKED" in item.name.upper() or item.status == "LOCKED":
+                        if last_major_completed:
+                            item.status = "PENDING"
+                            item.name = re.sub(r"\s*\(LOCKED\)", "", item.name, flags=re.IGNORECASE).strip()
+                        else:
+                            item.status = "LOCKED"
+                    last_major_completed = (item.status == "COMPLETED")
 
         # Insert ad-hoc tasks at their creation points
         for ahwi in adhoc_tasks:

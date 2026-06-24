@@ -22,6 +22,7 @@ class AdHocTask:
     resolution: str            # How resolved (filled on completion)
     linked_task: str           # Interrupted planned task (optional, e.g. "TASK-06-05")
     parent_context: str        # Parent AHWI for nesting (optional, e.g. "AHWI-001")
+    custom_prompt: str = ""    # Custom prompt / instruction (optional)
 
     def get_resume_target(self) -> dict:
         """Returns the context to resume after completing this AHWI.
@@ -59,6 +60,9 @@ class AdHocTask:
             "## Expected Impact",
             self.expected_impact,
             "",
+            "## Custom Prompt",
+            self.custom_prompt or "",
+            "",
             "## Resolution",
             self.resolution or "<!-- Filled when status becomes COMPLETED -->",
             "",
@@ -80,19 +84,35 @@ class AdHocTask:
                 key, val = line.split(":", 1)
                 data[key.strip()] = val.strip()
 
-        reason_match = re.search(r"## Reason\n(.*?)(?=\n## Expected Impact|\Z)", text, re.DOTALL)
-        impact_match = re.search(r"## Expected Impact\n(.*?)(?=\n## Resolution|\Z)", text, re.DOTALL)
-        resolution_match = re.search(r"## Resolution\n(.*?)(?=\n## |\Z)", text, re.DOTALL)
+        # Parse sections by ## header
+        sections = {}
+        current_header = None
+        current_lines = []
+        for line in text.splitlines():
+            # Skip frontmatter lines
+            if line.startswith("---") or (not current_header and ":" in line):
+                continue
+            header_match = re.match(r"^##\s+(.+)$", line)
+            if header_match:
+                if current_header:
+                    sections[current_header.lower()] = "\n".join(current_lines).strip()
+                current_header = header_match.group(1).strip()
+                current_lines = []
+            elif current_header:
+                current_lines.append(line)
+        if current_header:
+            sections[current_header.lower()] = "\n".join(current_lines).strip()
 
         return cls(
             id=ahwi_id,
             creator=data.get("creator", ""),
             created_at=data.get("created_at", datetime.utcnow().isoformat() + "Z"),
             priority=data.get("priority", "MEDIUM"),
-            reason=reason_match.group(1).strip() if reason_match else "",
-            expected_impact=impact_match.group(1).strip() if impact_match else "",
+            reason=sections.get("reason", ""),
+            expected_impact=sections.get("expected impact", ""),
             status=data.get("status", "OPEN"),
-            resolution=resolution_match.group(1).strip() if resolution_match else "",
+            resolution=sections.get("resolution", ""),
             linked_task=data.get("linked_task", ""),
             parent_context=data.get("parent_context", ""),
+            custom_prompt=sections.get("custom prompt", ""),
         )

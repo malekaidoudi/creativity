@@ -21,14 +21,24 @@ class Toast(QFrame):
         "info": (c.INFO, c.INFO_SUBTLE, "i"),
     }
 
-    def __init__(self, message: str, variant: str = "info", duration: int = 4000, parent=None):
+    def __init__(self, message: str, variant: str = "info", duration: int = None, parent=None):
         super().__init__(parent)
         self.setObjectName("toast")
         self._message = message
         self._variant = variant
-        self._duration = duration
+        if duration is None:
+            self._duration = max(3000, 2000 + len(message) * 35)
+        else:
+            self._duration = duration
         self._setup_ui()
         self._setup_animations()
+        
+        # Sizing: Compute dynamic height based on wrapped text length at 320px width
+        self.setFixedWidth(320)
+        fm = self.fontMetrics()
+        # Available text width = 320 - margins(14*2) - spacing/close/icon(52) = 240
+        rect = fm.boundingRect(0, 0, 240, 10000, Qt.TextFlag.TextWordWrap, self._message)
+        self.setFixedHeight(max(48, rect.height() + 24))
 
     def _setup_ui(self):
         fg, bg, icon_text = self.VARIANTS.get(self._variant, self.VARIANTS["info"])
@@ -43,6 +53,7 @@ class Toast(QFrame):
             }}
             QLabel {{
                 color: {c.TEXT_PRIMARY};
+                background-color: transparent;
                 font-size: 13px;
             }}
         """)
@@ -78,10 +89,6 @@ class Toast(QFrame):
         close_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         close_btn.clicked.connect(self.dismiss)
         layout.addWidget(close_btn)
-
-        # Size
-        self.setMinimumWidth(280)
-        self.setMaximumWidth(360)
 
     def _setup_animations(self):
         self._show_anim = QPropertyAnimation(self, b"pos")
@@ -120,8 +127,9 @@ class ToastManager:
         self._y_offset = 60
         self._gap = 12
 
-    def show(self, message: str, variant: str = "info", duration: int = 4000):
+    def show(self, message: str, variant: str = "info", duration: int = None):
         toast = Toast(message, variant, duration, self._parent)
+        toast.adjustSize()
         toast.show()
         toast.raise_()
 

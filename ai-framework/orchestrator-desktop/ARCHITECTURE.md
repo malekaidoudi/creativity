@@ -7,14 +7,13 @@
 │ LAYER 1: UI (PySide6)                                        │
 │ orchestrator-desktop/                                        │
 │ ├── main.py                                                  │
-│ ├── app.py                                                   │
-│ └── widgets/                                                 │
-│     ├── sidebar.py                                           │
-│     ├── status_panel.py                                      │
-│     ├── prompt_viewer.py                                     │
-│     ├── response_panel.py                                    │
-│     ├── prd_loader.py                                        │
-│     └── workflow_controls.py                                 │
+│ └── ui/                                                      │
+│     ├── window/      (main_window, title_bar, dialogs)       │
+│     ├── pages/       (dashboard, diagnostics)                │
+│     ├── components/  (timeline, cards, badges, toast...)     │
+│     └── design/      (theme, colors, typography)             │
+│                                                              │
+│ NOTE: The legacy widgets/ folder (V2 UI) has been removed.   │
 │                                                              │
 │ RULES:                                                       │
 │ • ZERO imports from orchestrator/core/*                      │

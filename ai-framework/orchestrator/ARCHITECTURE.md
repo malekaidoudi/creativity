@@ -97,7 +97,6 @@ This system has TWO strictly separated layers. They must NEVER mix.
 | `core/project_loader.py` | Discover projects in `Projects/` (external) |
 | `core/status_manager.py` | Read/write project `status.md` (external) |
 | `core/clipboard_manager.py` | Cross-platform clipboard |
-| `ui/cli.py` | CLI — interacts with projects as external entities |
 | `config/settings.py` | Fixed paths: `Projects/`, `ai-framework/` |
 
 ### Product Files (Projects/{name}/)
@@ -105,7 +104,8 @@ This system has TWO strictly separated layers. They must NEVER mix.
 | File | Role |
 |------|------|
 | `requirements/PRD.md` | Product requirements |
-| `ai-governance/status.md` | Workflow state (single source of truth) |
+| `ai-governance/timeline-events.jsonl` | Append-only event journal (single source of truth) |
+| `ai-governance/status.md` | Workflow checkpoint cache (regenerated from the journal) |
 | `ai-governance/reports/*.md` | Stored AI responses |
 
 ---

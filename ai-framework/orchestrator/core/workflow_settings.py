@@ -83,7 +83,7 @@ class WorkflowSettingsManager:
         return cls._instance
 
     def _load(self) -> None:
-        self._config_path = Path(__file__).resolve().parent.parent.parent.parent / "config" / "workflow.yaml"
+        self._config_path = Path(__file__).resolve().parent.parent.parent / "config" / "workflow.yaml"
         if self._config_path.exists():
             try:
                 self._last_mtime = os.path.getmtime(self._config_path)
