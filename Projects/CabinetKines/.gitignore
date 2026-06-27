@@ -43,3 +43,6 @@ application/api/prisma/*.db-journal
 # Misc
 *.tgz
 .turbo
+
+# Uploads
+application/api/uploads/
