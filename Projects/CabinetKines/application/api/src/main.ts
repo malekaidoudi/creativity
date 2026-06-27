@@ -7,9 +7,14 @@ import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
+import * as express from 'express';
+import { join } from 'path';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+
+  // Serve uploads directory
+  app.use('/uploads', express.static(join(__dirname, '..', '..', 'uploads')));
 
   const configService = app.get(ConfigService);
   const port = configService.get<number>('port') || 3000;
