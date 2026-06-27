@@ -67,6 +67,14 @@ from interface.dtos import (
     TimelineItemDTO_v1,
     SnapshotDTO_v1,
     ResumeContextDTO_v1,
+    AgentConfigDTO_v1,
+    GovernanceHealthDTO_v1,
+    DependencyNodeDTO_v1,
+    DependencyEdgeDTO_v1,
+    GovernanceCompatibilityReportDTO_v1,
+    GovernanceScoreDTO_v1,
+    TaskInterruptionDTO_v1,
+    ValidationResultDTO_v1,
 )
 from interface.services.diagnostics_service import DiagnosticsMixin
 from interface.services.github_service import GitHubMixin
@@ -75,6 +83,17 @@ from interface.services.ahwi_service import AHWIMixin
 from interface.services.snapshot_service import SnapshotMixin
 from interface.services.workflow_service import WorkflowMixin
 from interface.services.project_service import ProjectMixin
+from interface.services.team_service import TeamMixin
+from interface.services.adoption_service import AdoptionMixin
+from interface.services.design_service import DesignSystemMixin
+from interface.services.ux_service import UXMixin
+from interface.services.layout_service import LayoutMixin
+from interface.services.theme_service import ThemeMixin
+from interface.services.agent_config_service import AgentConfigMixin
+from interface.services.governance_service import GovernanceMixin
+from interface.services.runtime_feedback_service import RuntimeFeedbackMixin
+from interface.services.git_workflow_service import GitWorkflowMixin
+from interface.services.interruption_service import InterruptionMixin
 
 # NEW: Workflow V3 system layer imports
 from core.workflow_lock import WorkflowLockManager
@@ -86,10 +105,14 @@ from core.ahwi_manager import AHWIManager
 from core.timeline_engine import TimelineEngine, TimelineItem
 from core.status_manager import StatusManager
 from core.checkpoint_projector import CheckpointProjector
+from core.git_workflow_manager import GitWorkflowManager
+from core.interruption_manager import InterruptionManager
 
 class OrchestratorInterface(
     DiagnosticsMixin, GitHubMixin, TimelineMixin, AHWIMixin, SnapshotMixin,
-    WorkflowMixin, ProjectMixin,
+    WorkflowMixin, ProjectMixin, TeamMixin, AdoptionMixin, DesignSystemMixin,
+    UXMixin, LayoutMixin, ThemeMixin, AgentConfigMixin, GovernanceMixin,
+    RuntimeFeedbackMixin, GitWorkflowMixin, InterruptionMixin,
 ):
     """HARD CONTRACT facade v1.0.
 
@@ -100,11 +123,11 @@ class OrchestratorInterface(
     - SAFE MODE blocks all mutating operations until cleared
 
     Usage:
-        from interface.api import OrchestratorInterface
-        api = OrchestratorInterface()
-        result = api.list_projects_with_status()
-        if result.ok:
-            projects = result.data
+    from interface.api import OrchestratorInterface
+    api = OrchestratorInterface()
+    result = api.list_projects_with_status()
+    if result.ok:
+        projects = result.data
     """
 
     def __init__(self):
@@ -121,14 +144,22 @@ class OrchestratorInterface(
         self._event_store: Optional[TimelineEventStore] = None
         self._snapshot_manager: Optional[SnapshotManager] = None
         self._ahwi_manager: Optional[AHWIManager] = None
+        self._git_workflow_mgr: Optional[GitWorkflowManager] = None
+        self._interruption_mgr: Optional[InterruptionManager] = None
 
         # Runtime context
         self._active_project_name: Optional[str] = None
         self._active_project = None
 
+        # Review gate (CTO-controlled development gate v3.1.4)
+        self._review_mgr = None
+
         # Safety state
         self._safe_mode: bool = False
         self._last_error: Optional[OrchestratorError] = None
+
+        # Initialize mixin bases (UXMixin, LayoutMixin, ThemeMixin, etc.)
+        super().__init__()
 
     def _init_project_managers(self) -> None:
         """Initialize per-project managers when a project is selected."""
@@ -139,6 +170,16 @@ class OrchestratorInterface(
         self._event_store = TimelineEventStore(gov_dir)
         self._snapshot_manager = SnapshotManager(gov_dir)
         self._ahwi_manager = AHWIManager(gov_dir)
+        from core.review_manager import ReviewManager
+        self._review_mgr = ReviewManager(gov_dir, self._event_store)
+        # v3.4 managers
+        self._init_agent_config()
+        from core.workflow_automation_manager import WorkflowAutomationManager
+        self._workflow_auto_mgr = WorkflowAutomationManager(gov_dir)
+        # v3.6 managers
+        self._git_workflow_mgr = GitWorkflowManager(self._active_project.root_path)
+        self._interruption_mgr = InterruptionManager(self._active_project.root_path)
+
 
     # ── Safety Helpers ──
 

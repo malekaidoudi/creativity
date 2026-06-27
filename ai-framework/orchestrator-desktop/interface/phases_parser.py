@@ -30,6 +30,7 @@ class PhasesParser:
         current_task: PhaseTaskDTO_v1 | None = None
         in_scope = False
         scope_lines: list[str] = []
+        in_ac = False
 
         for line in raw.splitlines():
             # Major Phase header: # PHASE I: Name or # PHASE 1: Name or # PHASE-I: Name
@@ -119,6 +120,31 @@ class PhasesParser:
                 if est_match:
                     current_task.duration = est_match.group(1).strip()
                     continue
+                bv_match = re.match(r"^\*\*Business Value:\*\*\s*(.+)$", line)
+                if bv_match:
+                    current_task.business_value = bv_match.group(1).strip()
+                    continue
+                er_match = re.match(r"^\*\*Expected Result:\*\*\s*(.+)$", line)
+                if er_match:
+                    current_task.expected_result = er_match.group(1).strip()
+                    continue
+                tags_match = re.match(r"^\*\*Tags:\*\*\s*(.+)$", line)
+                if tags_match:
+                    current_task.tags = [t.strip() for t in tags_match.group(1).split(",") if t.strip()]
+                    continue
+                ac_match = re.match(r"^\*\*Acceptance Criteria:\*\*$", line)
+                if ac_match:
+                    in_ac = True
+                    current_task.acceptance_criteria = []
+                    continue
+                if in_ac:
+                    if line.strip().startswith("-"):
+                        current_task.acceptance_criteria.append(line.strip()[1:].strip())
+                        continue
+                    elif line.strip().startswith("**"):
+                        in_ac = False
+                    else:
+                        continue
 
                 # Scope block
                 scope_header = re.match(r"^\*\*Scope:\*\*$", line)

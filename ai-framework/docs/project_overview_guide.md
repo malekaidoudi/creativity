@@ -13,6 +13,7 @@ The system is built around the principles of:
 * Crash-safe local persistence.
 * Controlled interruption management.
 * Scalability for long-running projects.
+* Continuous governance compatibility and migration.
 
 ⸻
 
@@ -30,6 +31,7 @@ Responsibilities:
 * Render the timeline.
 * Display requirements, prompts, and AI responses.
 * Provide search, filtering, and navigation tools.
+* Display governance health via a bell icon in the sidebar (opens the Governance Health dialog with score, drift, and migration actions).
 
 Rules:
 
@@ -70,13 +72,14 @@ Responsibilities:
 * Snapshot creation and restoration.
 * Recovery after unexpected crashes.
 * Configuration management.
+* Governance compatibility scoring and migration.
 
+**Unified State Model**
 
-<truncated 12905 bytes>
-eloppeur reçoit donc une mission claire et non simplement un prompt de développement.
- 
+`timeline-events.jsonl` (managed by `TimelineEventStore`) is the single source of truth for project state. `status.md` is a regenerable cache that mirrors the latest `CHECKPOINT_SAVED` event. The cache is auto-healed from the journal when it is missing or empty. Core writes always append to the journal first, then update the cache.
+
 ⸻
- 
+
 3. Exécution par le Développeur IA
 Le Développeur IA :
 * Analyse la mission reçue.
@@ -86,9 +89,9 @@ Le Développeur IA :
 * Écrit les tests.
 * Produit un rapport de développement détaillé.
 * Prépare les modifications Git.
- 
+
 ⸻
- 
+
 4. Revue et validation CTO
 Le CTO effectue un audit complet :
 * Respect de l’architecture.
@@ -101,9 +104,9 @@ Le CTO effectue un audit complet :
 * Documentation.
 Si la tâche est refusée, le CTO produit un rapport de corrections et le Développeur reprend la tâche.
 Si la tâche est validée, le CTO autorise la mise à jour du dépôt GitHub, met à jour le workflow et choisit la tâche suivante.
- 
+
 ⸻
- 
+
 5. Cycle de vie continu
 Chaque tâche suit le cycle :
 CTO prépare la mission
@@ -119,6 +122,30 @@ GitHub est mis à jour
 Workflow est mis à jour
           ↓
 Nouvelle mission
+
+### Maintenance de la gouvernance
+
+En parallèle du cycle de vie des tâches, l'orchestrateur calcule en continu le **Governance Compatibility Score (GCS)** de chaque projet. Si le score est faible ou que des fichiers de gouvernance sont manquants/driftés, l'utilisateur peut lancer une migration via le dialogue **Governance Health** :
+
+1. **"Mettre à niveau"** génère le **PROMPT-007** contextualisé et le copie dans le presse-papiers.
+2. Le prompt est envoyé à un LLM qui produit les fichiers manquants.
+3. Les fichiers sont collés dans `.ai-governance/`.
+4. **"Valider & Commit"** vérifie la qualité des fichiers (pas de placeholder, > 500 caractères, sections suffisantes) et loggue l'événement `GOVERNANCE_MIGRATED` dans `timeline-events.jsonl`.
+
+
+### Git-Native branching & Interruption Recovery (v3.6)
+
+1. **Git-Native Task Branches** : Lors de la transition vers `PROMPT-003`, l'orchestrateur crée et active automatiquement la branche de tâche `feature/task-xx-yy` issue de `main`. Chaque modification de fichier est committée individuellement et poussée sur le dépôt distant.
+2. **Pre-Apply Validation Gate** : Avant d'autoriser le merge de la branche de tâche par le CTO :
+   - Le Governance Compatibility Score (GCS) doit être supérieur ou égal à 90.
+   - Les tests automatisés du projet (ex: Node/Python) doivent réussir (timeout de 60s).
+   - Les fichiers modifiés sont scannés pour garantir l'absence de placeholders (`TODO`, `placeholder`, etc.).
+3. **Interruption Detection & Recovery** : Au démarrage du projet, l'orchestrateur détecte les branches de tâches non-fusionnées (suite à un crash, interruption ou timeout LLM). L'utilisateur peut via un dialogue de récupération :
+   - **Continuer** : Reprendre la tâche courante (réactive le checkout et met `status.md` à `PROMPT-003` PENDING).
+   - **Revoir** : Basculer sur la branche pour inspecter manuellement les fichiers.
+   - **Abandonner** : Supprimer la branche locale et réinitialiser l'état à `PROMPT-002` APPROVED.
+4. **Politique d'Exclusion au Déploiement** : Le dossier `.ai-governance/` est versionné avec le code source dans Git/GitHub pour garantir l'historique et le recovery. Il est cependant exclu des artefacts de production (par exemple via le fichier `.dockerignore` généré automatiquement à la racine).
+5. **Corrélation Dynamique des Rôles** : Le score GCS et l'arbre de validation s'adaptent dynamiquement en lisant `team.md`. Les fichiers de règles et compétences des rôles inactifs sont ignorés et nettoyés, tandis que les rôles actifs ont leurs fichiers rules/skills correspondants configurés à partir des templates système.
 
 
 ---
@@ -137,6 +164,9 @@ Nouvelle mission
   - `.ai-governance/skills.md`
   - `.ai-governance/team.md`
   - `.ai-governance/assignments.md`
+  - `.ai-governance/rules/rules.{role}.md` (backend, frontend, mobile, etc., générés dynamiquement par l'Orchestrateur)
+  - `.ai-governance/skills/skills.{role}.md` (backend, frontend, mobile, etc., générés dynamiquement par l'Orchestrateur)
+- **Note sur la génération de rôle** : L'Orchestrateur lit `team.md` après validation de `PROMPT-000` et crée/met à jour automatiquement les fichiers de rôles actifs tout en nettoyant ceux des rôles inactifs.
 - **Contexte injecté :** `ai-framework/claude/rules.md` + `ai-framework/claude/skills.md`
 - **Suite :** Émet l'instruction pour lancer `TASK-01-01` via PROMPT-001.
 
@@ -162,6 +192,23 @@ Nouvelle mission
   - Tous les fichiers de gouvernance classiques (architecture, decisions, standards, skills, team, assignments)
 - **Contexte injecté :** `ai-framework/claude/rules.md` + `ai-framework/claude/skills.md`
 - **Suite :** Émet l'instruction pour lancer `PHASE-0` via PROMPT-001.
+
+---
+
+### PROMPT-007 — Governance Migration
+
+- **Acteur :** Product Owner → Developer Agent (ou LLM externe) via l'orchestrateur
+- **Rôle :** Génère les fichiers de gouvernance manquants ou dépassés et valide la migration.
+- **Déclencheur :** Score GCS faible ou fichiers manquants détectés par `GovernanceCompatibilityManager`.
+- **Livrables :**
+  - Fichiers manquants dans `.ai-governance/` (ex: `team.md`, `assignments.md`, `rules/rules.{role}.md`, `skills/skills.{role}.md`).
+  - Événement `GOVERNANCE_MIGRATED` dans `timeline-events.jsonl`.
+  - Mise à jour de `governance_schema_version` dans `project-metadata.yaml`.
+- **Flux UI :**
+  1. Cliquer sur l'icône cloche **Governance** dans la sidebar.
+  2. Cliquer **"Mettre à niveau"** pour générer le prompt et le copier.
+  3. Coller le prompt à un LLM, puis coller les fichiers générés dans `.ai-governance/`.
+  4. Cliquer **"Valider & Commit"** pour valider et enregistrer la migration.
 
 ---
 
@@ -284,7 +331,10 @@ Nouvelle mission
 **Prompts CTO (PROMPT-000, PROMPT-006, PROMPT-002, PROMPT-004, PROMPT-100, PROMPT-101)**
 - Toujours : `ai-framework/claude/rules.md` + `ai-framework/claude/skills.md`
 
-**Prompts Developer (PROMPT-001, PROMPT-003, PROMPT-005, et les corrections)**
+**Prompts Developer (PROMPT-001, PROMPT-003, PROMPT-005, PROMPT-007, et les corrections)**
 - Toujours : `.ai-governance/standards.md` (règles transversales projet)
+- Toujours : `.ai-governance/rules.md` (règles globales)
+- Toujours : `.ai-governance/rules/rules.{role}.md` selon le profil actif (backend, frontend, mobile, etc.)
+- Toujours : `.ai-governance/skills.md` + `.ai-governance/skills/skills.{role}.md` selon le profil actif
 - Toujours : profil actif extrait de `.ai-governance/team.md` (selon `assignments.md`)
 - Toujours : dossier de mission courant

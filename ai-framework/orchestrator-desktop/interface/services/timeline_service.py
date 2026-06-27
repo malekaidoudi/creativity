@@ -58,6 +58,9 @@ class TimelineMixin:
                     parent_id=item.parent_id,
                     linked_task=item.linked_task,
                     is_nested=item.is_nested,
+                    tags=item.tags,
+                    assigned_profile=item.assigned_profile,
+                    assigned_service=item.assigned_service,
                 )
                 for item in items
             ]
@@ -68,3 +71,64 @@ class TimelineMixin:
                 ErrorSeverity.CRITICAL, traceback.format_exc().splitlines()[-3:]
             ))
             return self._check_safe()
+
+    def get_task_details(self, task_id: str) -> InterfaceResult:
+        """SCHEMA: (task_id: str) -> InterfaceResult(data: dict | None)
+
+        Returns enriched metadata for a task from phases.md:
+        business_value, acceptance_criteria, expected_result, tags, scope, etc.
+        For PENDING / IN_PROGRESS tasks — used by timeline detail popup.
+        """
+        err = self._validate_str(task_id, "task_id", max_len=64)
+        if err:
+            return self._err("INVALID_INPUT", err, ErrorSeverity.WARNING)
+        if not self._active_project:
+            return self._ok(None)
+        try:
+            phases_path = self._active_project.ai_governance_path / "phases.md"
+            phases = PhasesParser.parse(phases_path)
+            for phase in phases:
+                for task in phase.tasks:
+                    if task.id == task_id:
+                        from orchestrator.core.timeline_engine import TimelineEngine
+                        profile, service = TimelineEngine._resolve_profile(task.tags, task.name, task.scope)
+                        return self._ok({
+                            "id": task.id,
+                            "name": task.name,
+                            "phase": phase.name,
+                            "priority": task.priority,
+                            "complexity": task.complexity,
+                            "duration": task.duration,
+                            "scope": task.scope,
+                            "business_value": task.business_value,
+                            "acceptance_criteria": task.acceptance_criteria,
+                            "expected_result": task.expected_result,
+                            "tags": task.tags,
+                            "assigned_profile": profile,
+                            "assigned_service": service,
+                        })
+            return self._ok(None)
+        except Exception as e:
+            return self._err("TASK_DETAILS_FAILURE", str(e), ErrorSeverity.WARNING)
+
+    def get_task_audit(self, task_id: str) -> InterfaceResult:
+        """SCHEMA: (task_id: str) -> InterfaceResult(data: dict)
+
+        Compiles a forensic audit report for a completed task.
+        Delegates to AuditManager in the core layer.
+        """
+        err = self._validate_str(task_id, "task_id", max_len=64)
+        if err:
+            return self._err("INVALID_INPUT", err, ErrorSeverity.WARNING)
+        if not self._active_project:
+            return self._err("NO_PROJECT", "No active project", ErrorSeverity.WARNING)
+        try:
+            from core.audit_manager import AuditManager
+            mgr = AuditManager(
+                self._active_project.ai_governance_path,
+                self._active_project.root_path,
+            )
+            audit = mgr.compile_task_audit(task_id)
+            return self._ok(audit)
+        except Exception as e:
+            return self._err("AUDIT_FAILURE", str(e), ErrorSeverity.WARNING)

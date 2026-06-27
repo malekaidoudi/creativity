@@ -53,5 +53,28 @@ desktop.ini
 *.mem
 *.snap
 
+# Fastlane artifacts
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/**/*.png
+fastlane/screenshots/**/*.html
+fastlane/test_output
+
+# Signing / Keystore files (NEVER commit these)
+*.mobileprovision
+*.p12
+*.jks
+*.keystore
+*.keystore.meta
+*.jks.meta
+
+# Env files with secrets
+.env
+.env.local
+
+# CI-generated artifacts
+/build/
+/artifacts/
+
 # Optional: ignore auto-generated meta for empty folders if needed
 # (we commit meta files for tracked assets)

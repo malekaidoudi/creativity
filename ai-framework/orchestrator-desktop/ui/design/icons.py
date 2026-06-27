@@ -211,3 +211,59 @@ class Icons:
             p.drawLine(int(6*m), int(10*m), int(6*m), int(14*m))
             p.drawLine(int(18*m), int(10*m), int(18*m), int(14*m))
         return QIcon(_draw_icon(draw, size, color))
+
+    @classmethod
+    def eye(cls, size: int = SIZE_MD, color: str = "#A1A1AA") -> QIcon:
+        def draw(p, s):
+            m = s / 24
+            # Eye outline (oval)
+            p.drawEllipse(int(2*m), int(8*m), int(20*m), int(8*m))
+            # Pupil
+            p.drawEllipse(int(10*m), int(10*m), int(4*m), int(4*m))
+        return QIcon(_draw_icon(draw, size, color))
+
+    @classmethod
+    def eye_slash(cls, size: int = SIZE_MD, color: str = "#A1A1AA") -> QIcon:
+        def draw(p, s):
+            m = s / 24
+            # Eye outline (oval)
+            p.drawEllipse(int(2*m), int(8*m), int(20*m), int(8*m))
+            # Diagonal slash
+            p.drawLine(int(5*m), int(5*m), int(19*m), int(19*m))
+        return QIcon(_draw_icon(draw, size, color))
+
+    @classmethod
+    def link(cls, size: int = SIZE_MD, color: str = "#A1A1AA") -> QIcon:
+        def draw(p, s):
+            m = s / 24
+            # Two chain links
+            p.drawEllipse(int(4*m), int(8*m), int(8*m), int(8*m))
+            p.drawEllipse(int(12*m), int(8*m), int(8*m), int(8*m))
+            p.drawLine(int(10*m), int(9*m), int(14*m), int(9*m))
+            p.drawLine(int(10*m), int(15*m), int(14*m), int(15*m))
+        return QIcon(_draw_icon(draw, size, color))
+
+    @classmethod
+    def download(cls, size: int = SIZE_MD, color: str = "#A1A1AA") -> QIcon:
+        def draw(p, s):
+            m = s / 24
+            # Arrow pointing down
+            p.drawLine(int(12*m), int(4*m), int(12*m), int(16*m))
+            p.drawLine(int(8*m), int(12*m), int(12*m), int(16*m))
+            p.drawLine(int(16*m), int(12*m), int(12*m), int(16*m))
+            # Base line
+            p.drawLine(int(6*m), int(18*m), int(18*m), int(18*m))
+        return QIcon(_draw_icon(draw, size, color))
+
+    @classmethod
+    def bell(cls, size: int = SIZE_MD, color: str = "#A1A1AA") -> QIcon:
+        def draw(p, s):
+            m = s / 24
+            # Bell body
+            p.drawArc(int(6*m), int(5*m), int(12*m), int(12*m), 0, 180*16)
+            p.drawLine(int(5*m), int(12*m), int(5*m), int(14*m))
+            p.drawLine(int(19*m), int(12*m), int(19*m), int(14*m))
+            p.drawLine(int(5*m), int(14*m), int(19*m), int(14*m))
+            # Clapper
+            p.drawEllipse(int(10*m), int(16*m), int(4*m), int(4*m))
+        return QIcon(_draw_icon(draw, size, color))

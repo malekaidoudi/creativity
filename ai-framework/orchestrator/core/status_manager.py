@@ -32,7 +32,12 @@ VALID_VALIDATION_STATES = frozenset({
 
 
 class StatusManager:
-    """Reads and writes status.md as the single source of truth."""
+    """Parses and serializes status.md as a regenerable cache.
+
+NOTE: The single source of truth is timeline-events.jsonl (append-only journal).
+status.md is a CACHE that mirrors the latest CHECKPOINT_SAVED event.
+It can be rebuilt at any time via CheckpointProjector.project().
+"""
 
     @staticmethod
     def parse(path: Path) -> Status:

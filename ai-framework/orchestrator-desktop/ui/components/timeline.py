@@ -39,6 +39,8 @@ class VirtualRow:
 class TimelineTaskItem(QFrame):
     """Single task item within a phase (planned or ad-hoc)."""
 
+    clicked = Signal(str)
+
     _STATUS_INDICATORS = {
         "COMPLETED": ("✓", c.SUCCESS),
         "CURRENT": ("●", c.ACCENT),
@@ -95,20 +97,31 @@ class TimelineTaskItem(QFrame):
         self._origin_lbl = QLabel("")
         self._origin_lbl.setFont(Fonts.label(9))
         self._origin_lbl.setFixedWidth(70)
+        self._origin_lbl.setFixedHeight(20)
         self._origin_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(self._origin_lbl)
 
         # Status badge
         self._status_lbl = QLabel("")
         self._status_lbl.setFont(Fonts.label(9))
-        self._status_lbl.setFixedWidth(80)
+        self._status_lbl.setFixedWidth(95)
+        self._status_lbl.setFixedHeight(20)
         self._status_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(self._status_lbl)
+
+        # Assigned profile / service badge
+        self._assigned_lbl = QLabel("")
+        self._assigned_lbl.setFont(Fonts.label(9))
+        self._assigned_lbl.setFixedWidth(120)
+        self._assigned_lbl.setFixedHeight(20)
+        self._assigned_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(self._assigned_lbl)
 
         # Priority badge
         self._priority_lbl = QLabel("")
         self._priority_lbl.setFont(Fonts.label(9))
         self._priority_lbl.setFixedWidth(70)
+        self._priority_lbl.setFixedHeight(20)
         self._priority_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(self._priority_lbl)
 
@@ -242,6 +255,31 @@ class TimelineTaskItem(QFrame):
         else:
             self._creator_lbl.clear()
 
+        # Assigned profile / service badge
+        profile = item.get("assigned_profile", "")
+        service = item.get("assigned_service", "")
+        if profile or service:
+            assigned_text = f"{profile}" if profile else ""
+            if service:
+                assigned_text = f"{assigned_text} / {service}" if assigned_text else service
+            self._assigned_lbl.setText(assigned_text)
+            self._assigned_lbl.setStyleSheet(f"""
+                color: {c.TEXT_SECONDARY};
+                background-color: {c.BG_QUATERNARY};
+                border: 1px solid {c.BORDER_SUBTLE};
+                border-radius: 4px;
+                padding: 1px 4px;
+            """)
+        else:
+            self._assigned_lbl.setText("N/A")
+            self._assigned_lbl.setStyleSheet(f"""
+                color: {c.TEXT_TERTIARY};
+                background-color: {c.BG_QUATERNARY};
+                border: 1px solid {c.BORDER_SUBTLE};
+                border-radius: 4px;
+                padding: 1px 4px;
+            """)
+
         # Current context styling - only update if style state changes!
         is_current_style = self._is_current
         if getattr(self, "_rendered_as_current", None) != is_current_style:
@@ -277,6 +315,9 @@ class TimelineTaskItem(QFrame):
 
         self._origin_lbl.setVisible(show_medium)
         self._status_lbl.setVisible(show_medium)
+
+        self._assigned_lbl.setVisible(show_details)
+
         self._priority_lbl.setVisible(show_medium)
 
     def resizeEvent(self, event):
@@ -285,6 +326,12 @@ class TimelineTaskItem(QFrame):
 
     def is_current(self) -> bool:
         return self._is_current
+
+    def mousePressEvent(self, event):
+        task_id = self._item.get("id", "")
+        if task_id:
+            self.clicked.emit(task_id)
+        super().mousePressEvent(event)
 
     def minimumSizeHint(self):
         from PySide6.QtCore import QSize
@@ -295,6 +342,7 @@ class WorkflowTimelineV2(QWidget):
     """Virtualized, high-performance workflow timeline with recycling."""
 
     jump_to_current_requested = Signal()
+    task_clicked = Signal(str)
 
     ITEM_HEIGHT_HEADER = 48
     ITEM_HEIGHT_TASK = 32
@@ -711,17 +759,27 @@ class WorkflowTimelineV2(QWidget):
 
     def _rent_task(self) -> TimelineTaskItem:
         if self._task_pool:
-            return self._task_pool.pop()
+            widget = self._task_pool.pop()
+            widget.clicked.connect(self._on_task_clicked)
+            return widget
         task = TimelineTaskItem(parent=self._content)
+        task.clicked.connect(self._on_task_clicked)
         return task
+
+    def _on_task_clicked(self, task_id: str):
+        self.task_clicked.emit(task_id)
 
     def _recycle_all(self):
         for widget in self._active_widgets.values():
             widget.hide()
-            if isinstance(widget, PhaseHeader):
-                self._header_pool.append(widget)
-            else:
+            if isinstance(widget, TimelineTaskItem):
+                try:
+                    widget.clicked.disconnect(self._on_task_clicked)
+                except Exception:
+                    pass
                 self._task_pool.append(widget)
+            else:
+                self._header_pool.append(widget)
         self._active_widgets.clear()
 
     def _on_phase_toggle(self, phase_id: str):

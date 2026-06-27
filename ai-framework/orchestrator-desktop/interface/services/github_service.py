@@ -112,6 +112,36 @@ class GitHubMixin:
         except Exception as e:
             return self._err("GITHUB_CREATE_FAILURE", str(e), ErrorSeverity.WARNING)
 
+    def get_last_commit_info(self) -> InterfaceResult:
+        """SCHEMA: () -> InterfaceResult(data: dict)"""
+        if not self._active_project:
+            return self._ok({"hash": "", "message": "", "author": "", "date": "", "pushed": False})
+        try:
+            from core.git_manager import GitManager
+            git = GitManager(self._active_project.root_path)
+            info = git.get_last_commit_info()
+            return self._ok(info)
+        except Exception as e:
+            return self._err("GIT_COMMIT_INFO_FAILURE", str(e), ErrorSeverity.WARNING)
+
+    def push_changes(self) -> InterfaceResult:
+        """SCHEMA: () -> InterfaceResult(data: bool)"""
+        if not self._active_project:
+            return self._err("NO_PROJECT", "No active project", ErrorSeverity.WARNING)
+        safe = self._check_safe()
+        if safe:
+            return safe
+        try:
+            from core.git_manager import GitManager
+            git = GitManager(self._active_project.root_path)
+            branch = git._get_current_branch()
+            ok, out = git._run(["push", "-u", "origin", branch])
+            if ok:
+                return self._ok(True)
+            return self._err("GIT_PUSH_FAILURE", out, ErrorSeverity.WARNING)
+        except Exception as e:
+            return self._err("GIT_PUSH_FAILURE", str(e), ErrorSeverity.WARNING)
+
     def clone_github_repository(self, clone_url: str, project_name: str) -> InterfaceResult:
         """SCHEMA: (clone_url: str, project_name: str) -> InterfaceResult(data: bool)"""
         if not clone_url or not project_name:
@@ -187,19 +217,35 @@ class GitHubMixin:
                     # Write blank PRD
                     prd_file_path.write_text("# Project PRD\n\nInitialize requirements here.", encoding="utf-8")
 
-                # Create .gitignore in project root or append if exists
+                # Create .gitignore in project root or append if exists (excluding local environments, tracking governance)
                 gitignore_path = dest_path / ".gitignore"
-                gitignore_content = "\n# AI Governance\n.ai-governance/\nai-governance/\nrequirements/\n"
+                gitignore_content = "\n# Local env and caches\nvenv/\n.venv/\n__pycache__/\n*.pyc\n.DS_Store\n"
                 if gitignore_path.exists():
                     try:
                         content = gitignore_path.read_text(encoding="utf-8")
-                        if ".ai-governance" not in content:
+                        if "venv/" not in content:
                             gitignore_path.write_text(content + gitignore_content, encoding="utf-8")
                     except Exception:
                         pass
                 else:
                     try:
                         gitignore_path.write_text(gitignore_content, encoding="utf-8")
+                    except Exception:
+                        pass
+
+                # Create .dockerignore to exclude AI governance from build/deployment
+                dockerignore_path = dest_path / ".dockerignore"
+                dockerignore_content = ".ai-governance/\nai-governance/\n"
+                if dockerignore_path.exists():
+                    try:
+                        content = dockerignore_path.read_text(encoding="utf-8")
+                        if ".ai-governance" not in content:
+                            dockerignore_path.write_text(content + "\n" + dockerignore_content, encoding="utf-8")
+                    except Exception:
+                        pass
+                else:
+                    try:
+                        dockerignore_path.write_text(dockerignore_content, encoding="utf-8")
                     except Exception:
                         pass
 

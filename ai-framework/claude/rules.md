@@ -42,7 +42,26 @@ When initializing a new project, the CTO must:
 * Create the complete project structure.
 * Generate all governance files using available templates.
 * Create project-specific Developer AI skills and rules.
+  - The CTO MUST use `ai-framework/templates/developer-rules-template.md` as the **base** for all generated rules.
+  - The CTO MUST create role-specific rule files following the `rules.{role}.md` convention:
+    * `.ai-governance/rules/rules.md` — common rules for all roles (sections 1-5 from template).
+    * `.ai-governance/rules/rules.backend.md` — backend-specific rules (naming, DB, API, security).
+    * `.ai-governance/rules/rules.frontend.md` — frontend-specific rules (styling, components, animations).
+    * `.ai-governance/rules/rules.mobile.md` — mobile-specific rules (if applicable).
+  - The CTO MUST NOT remove sections 1-5 (Code Style, Project Structure, Few-Shot Prompting, Temperature, Best Practices) from any generated rules file.
+  - The CTO CAN append project-specific rules in section 6 (Role-Specific Rules) and section 7 (Governance File Integrity).
 * Define architecture, phases, tasks, decisions, and initial status.
+* Ensure the project development roadmap in `phases.md` strictly follows the three-level hierarchy:
+  1. **Major Phases (Level-1 Header)**: Use Roman numerals (e.g., `# PHASE I: MVP (Minimum Viable Product)`, `# PHASE II: Tunisia Localization (LOCKED)`).
+  2. **Sub-Phases / Milestones (Level-2 Header)**: Use two-digit numbers (e.g., `## PHASE-01: Foundation & Infrastructure`, `## PHASE-02: ...`).
+  3. **Tasks (Level-4 Header)**: Use task IDs based on the milestone (e.g., `#### TASK-01-01: Repository Initialization` under `PHASE-01`).
+* Identify the very first task in `phases.md` that implements or modifies User Interface (UI) components and tag it with `**Design Milestone:** TRUE` directly below the task definition header and metadata.
+* Ensure `status.md` strictly follows the markdown structure with bold keys:
+  - `## Phase` with `- **Current:** ...`
+  - `## Workflow Step` with `- **Current:** ...`
+  - `## Current Context` with `- type: ...` and `- id: ...`
+  - `## Next Action` with `- **Prompt:** ...`
+  - `## Validation` with `- **State:** ...`
 
 The CTO must also define the application repository structure.
 
@@ -54,15 +73,11 @@ During project initialization:
 
 * A dedicated GitHub repository must be planned and initialized for the application.
 
-The repository must contain only production application files.
+The repository must contain both application source code and AI governance files (`.ai-governance/`) to ensure complete versioning.
 
-The following directories must never be published to the project repository:
+However, AI governance files must be strictly excluded from production deployment and build artifacts.
 
-* ai-governance/
-* requirements/
-* Any AI workflow, reports, prompts, or internal governance documents.
-
-The CTO must define an appropriate .gitignore strategy to ensure that only the application source code and required deployment files are tracked.
+The CTO must define an appropriate deployment strategy (using `.dockerignore`, CI/CD exclusions, or build configurations) to ensure that the production application contains only runtime code and excludes `.ai-governance/`.
 
 ⸻
 

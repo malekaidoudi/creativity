@@ -39,6 +39,117 @@ from interface.dtos import (
 class ProjectMixin:
     """Project discovery, status, PRD, lifecycle, resume and change requests."""
 
+    # ── Role-Based Governance File Generation (v3.3.4) ──
+
+    @staticmethod
+    def _generate_role_based_governance_files(gov_dir: Path, description: str) -> None:
+        """Generate rules/skills with base+delta inheritance.
+
+        Copies global base files from ``ai-framework/claude/`` then generates
+        role-specific overrides. Local delta files (``rules.local.md``,
+        ``skills.local.md``) are created empty for project-specific additions.
+        The ``MissionManager`` merges base + local when compiling dossiers.
+        """
+        import re
+        from core.team_manager import DEFAULT_PROFILES
+
+        rules_dir = gov_dir / "rules"
+        skills_dir = gov_dir / "skills"
+        rules_dir.mkdir(parents=True, exist_ok=True)
+        skills_dir.mkdir(parents=True, exist_ok=True)
+
+        framework_root = Path(__file__).resolve().parent.parent.parent.parent
+
+        # ── 1. Base rules & skills (global inheritance) ──
+        global_rules = framework_root / "claude" / "rules.md"
+        global_skills = framework_root / "claude" / "skills.md"
+
+        if global_rules.exists():
+            (rules_dir / "rules.md").write_text(global_rules.read_text(encoding="utf-8"), encoding="utf-8")
+        else:
+            (rules_dir / "rules.md").write_text("# Developer Agent — Project Rules\n\n> Base rules missing.\n", encoding="utf-8")
+
+        if global_skills.exists():
+            (skills_dir / "skills.md").write_text(global_skills.read_text(encoding="utf-8"), encoding="utf-8")
+        else:
+            (skills_dir / "skills.md").write_text("# Required Skills — Common\n\n> Base skills missing.\n", encoding="utf-8")
+
+        # ── 2. Local delta files (project overrides) ──
+        local_rules_path = rules_dir / "rules.local.md"
+        if not local_rules_path.exists():
+            local_rules_path.write_text(
+                "# Local Project Rules (Delta)\n\n"
+                "> This file contains project-specific rule overrides.\n"
+                "> It is merged with the global base `rules.md` by MissionManager.\n\n",
+                encoding="utf-8",
+            )
+
+        local_skills_path = skills_dir / "skills.local.md"
+        if not local_skills_path.exists():
+            local_skills_path.write_text(
+                "# Local Project Skills (Delta)\n\n"
+                "> This file contains project-specific skill additions.\n"
+                "> It is merged with the global base `skills.md` by MissionManager.\n\n",
+                encoding="utf-8",
+            )
+
+        # ── 3. Parse template for role-specific examples ──
+        template_path = framework_root / "templates" / "developer-rules-template.md"
+        template_text = template_path.read_text(encoding="utf-8") if template_path.exists() else ""
+
+        sections: dict[str, list[str]] = {}
+        current_key: str | None = None
+        for line in template_text.splitlines():
+            m = re.match(r"^(##\s+\d+\.\s+.+)$", line)
+            if m:
+                current_key = m.group(1).strip()
+                sections[current_key] = []
+            elif current_key is not None:
+                sections[current_key].append(line)
+
+        # ── 4. Role-specific rules from section 6 ──
+        role_examples = {
+            "backend": ("Backend Rules", "rules.backend.md"),
+            "frontend": ("Frontend Rules", "rules.frontend.md"),
+            "mobile": ("Mobile Rules", "rules.mobile.md"),
+        }
+        section_6_text = "\n".join(sections.get("## 6. Role-Specific Rules (Project Override)", []))
+
+        for role, (example_name, file_name) in role_examples.items():
+            mobile_hint = any(kw in description.lower() for kw in (
+                "mobile", "react native", "expo", "ios", "android",
+            ))
+            if role == "mobile" and not mobile_hint:
+                continue
+
+            pattern = rf"###\s+Example:\s+{re.escape(example_name)}\s+\(`{re.escape(file_name)}`\)(.*?)(?=###\s+Example:|##\s+\d+\.|---\s*$)"
+            match = re.search(pattern, section_6_text, re.DOTALL)
+            if match:
+                content = match.group(1).strip()
+                role_lines = [f"# {example_name}\n", content, ""]
+                (rules_dir / file_name).write_text("\n".join(role_lines), encoding="utf-8")
+            else:
+                (rules_dir / file_name).write_text(
+                    f"# {example_name}\n\n> Generated from system template.\n",
+                    encoding="utf-8",
+                )
+
+        # ── 5. Role-specific skills from DEFAULT_PROFILES ──
+        mobile_hint = any(kw in description.lower() for kw in (
+            "mobile", "react native", "expo", "ios", "android",
+        ))
+        for profile in DEFAULT_PROFILES:
+            if profile.role in ("backend", "frontend", "mobile"):
+                if profile.role == "mobile" and not mobile_hint:
+                    continue
+                lines = [f"# Required Skills — {profile.name}\n"]
+                for skill in profile.expertise:
+                    lines.append(f"- {skill}")
+                lines.append("")
+                (skills_dir / f"skills.{profile.role}.md").write_text(
+                    "\n".join(lines), encoding="utf-8"
+                )
+
     # ── Project Discovery ──
 
     def select_project(self, name: str) -> InterfaceResult:
@@ -228,12 +339,29 @@ class ProjectMixin:
             rules_dir.mkdir(parents=True, exist_ok=True)
             skills_dir.mkdir(parents=True, exist_ok=True)
 
-            # Folders rules/skills are initialized empty; Developer specific files will be generated by the CTO during PROMPT-000.
+            # v3.5.4 — Create optional directories so scoring doesn't penalise new projects
+            for subdir in ["ad-hoc", "missions", "reports", "reports/plans", "reports/reviews", "reports/migrations"]:
+                (gov_dir / subdir).mkdir(parents=True, exist_ok=True)
 
-            # Create .gitignore
+            # Create default local override files to avoid missing file warnings
+            (rules_dir / "rules.local.md").write_text(
+                "# Local Rules\n\nThis file contains project-specific local rule overrides.\n",
+                encoding="utf-8"
+            )
+            (skills_dir / "skills.local.md").write_text(
+                "# Local Skills\n\nThis file contains project-specific local skill overrides.\n",
+                encoding="utf-8"
+            )
+
+            # Create .gitignore (keeping .ai-governance versioned, ignoring local virtual env / cache)
             gitignore_path = project_path / ".gitignore"
-            gitignore_content = ".ai-governance/\nai-governance/\nrequirements/\n"
+            gitignore_content = "venv/\n.venv/\n__pycache__/\n*.pyc\n.DS_Store\n"
             gitignore_path.write_text(gitignore_content, encoding="utf-8")
+
+            # Create .dockerignore (excluding .ai-governance from build/deployment)
+            dockerignore_path = project_path / ".dockerignore"
+            dockerignore_content = ".ai-governance/\nai-governance/\n"
+            dockerignore_path.write_text(dockerignore_content, encoding="utf-8")
 
             # 2. Copy initial PRD
             src = Path(prd_path)
@@ -264,6 +392,14 @@ class ProjectMixin:
                 "developer": AgentConfig(name="Antigravity", role="Developer Agent")
             }
             ProjectMetadataManager.save(project_path, metadata)
+
+            # Generate team architecture documents
+            from core.team_manager import TeamManager
+            team_mgr = TeamManager(gov_dir)
+            team_mgr.generate_team_documents(version_tag="v3.1")
+
+            # Generate role-based rules and skills (v3.3.4)
+            self._generate_role_based_governance_files(gov_dir, description)
 
             # Log project creation event
             event_store = TimelineEventStore(gov_dir)
@@ -297,13 +433,36 @@ class ProjectMixin:
             ))
             return self._check_safe()
 
+    def delete_project(self, project_name: str) -> InterfaceResult:
+        """SCHEMA: (project_name) -> InterfaceResult(data: None)
+
+        Deletes the project folder from the filesystem.
+        """
+        err = self._validate_str(project_name, "project_name", max_len=256)
+        if err:
+            return self._err("INVALID_INPUT", err, ErrorSeverity.WARNING)
+        try:
+            project = self._project_loader.load(project_name)
+            if not project:
+                return self._err("PROJECT_NOT_FOUND", f"Project '{project_name}' not found", ErrorSeverity.WARNING)
+            import shutil
+            shutil.rmtree(project.root_path)
+            if self._active_project_name == project_name:
+                self._active_project_name = None
+                self._active_project = None
+            return self._ok(None)
+        except Exception as e:
+            return self._err("DELETE_FAILURE", str(e), ErrorSeverity.CRITICAL)
+
     def list_projects_with_status(self) -> InterfaceResult:
         """SCHEMA: () -> InterfaceResult(data: List[ProjectStatusDTO_v1])
 
         Returns all projects with enriched status for sidebar display.
         Single call eliminates N+1 query pattern.
+        v3.5.3: Injects Governance Compatibility Score (GCS) per project.
         """
         try:
+            from orchestrator.core.governance_compatibility_manager import GovernanceCompatibilityManager
             raw_projects = self._project_loader.list_projects()
             result = []
             for p in raw_projects:
@@ -318,8 +477,6 @@ class ProjectMixin:
                 if valid and p.status_file.exists():
                     try:
                         status = StatusManager.parse(p.status_file)
-                        # StatusManager.parse regex captures trailing content;
-                        # take first line only as workaround.
                         phase = (status.phase or "").split("\n")[0].strip()
                         task = status.current_context.get("id", "")
                         workflow_step = (status.workflow_step or "").split("\n")[0].strip()
@@ -374,6 +531,22 @@ class ProjectMixin:
 
                 pct = get_completion_percentage(workflow_step)
 
+                # v3.5.3 — Governance Compatibility Score
+                gcs = 0
+                migration_needed = False
+                schema_current = ""
+                schema_target = ""
+                try:
+                    compat_mgr = GovernanceCompatibilityManager()
+                    score = compat_mgr.get_score(p.root_path)
+                    gcs = score.gcs
+                    migration_needed = score.migration_needed
+                    schema_current = score.schema_version_current
+                    schema_target = score.schema_version_target
+                except Exception as e:
+                    from utils.logger import Logger
+                    Logger.warn(f"GCS calculation failed for {p.name}: {e}")
+
                 result.append(ProjectStatusDTO_v1(
                     name=p.name,
                     current_phase=phase,
@@ -384,6 +557,10 @@ class ProjectMixin:
                     status_label=label,
                     status_color=color,
                     completion_percentage=pct,
+                    gcs=gcs,
+                    migration_needed=migration_needed,
+                    schema_version_current=schema_current,
+                    schema_version_target=schema_target,
                 ))
             return self._ok(result)
         except Exception as e:

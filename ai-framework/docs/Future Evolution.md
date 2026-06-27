@@ -592,6 +592,114 @@ Each response contains:
 
 ---
 
+## Version 4.2 — Multi-Agent Thread Orchestration & Token Optimization
+
+**Theme:** Passer du dispatch monothread (1 agent = 1 appel) à un orchestrateur multi-threads persistants avec gestion du cycle de vie des contextes.
+
+### 4.2.1 Agent Profile Registry & Inheritance
+
+**Priority:** HIGH  
+**Scope:** `ai-framework/agents/` + orchestrator core
+
+- Le CTO génère (lors du PROMPT-000 / PROMPT-006) :
+  - `profiles/`
+    - `base-developer/` → `skills.md`, `rules.md` (workflow, qualité, tests communs)
+    - `backend-developer/`, `frontend-developer/`, `mobile-developer/`, `qa-reviewer/` → `skills.md`, `rules.md` (spécifiques uniquement)
+  - `agents.yaml` — mapping des rôles vers les profils
+
+**Acceptance Criteria:**
+- Un profil spécialisé n'écrase pas le profil de base ; il le fusionne.
+- L'héritage est résolu au chargement du thread, pas à chaque prompt.
+
+---
+
+### 4.2.2 Thread-per-Profile Lifecycle Management
+
+**Priority:** HIGH  
+**Scope:** `orchestrator/core/thread_manager.py`
+
+- À l'initialisation du projet, l'orchestrateur lit `agents.yaml` et crée un thread long-pollant par profil :
+  - `THREAD_CTO`
+  - `THREAD_BACKEND`
+  - `THREAD_FRONTEND`
+  - `THREAD_MOBILE`
+  - `THREAD_QA`
+- Chaque thread reçoit **une seule fois** son profil complet (base + spécialisé) via l'API Bridge.
+- Par la suite, seuls sont envoyés :
+  - `TASK-{id}`
+  - `Relevant architecture:` (extrait découpé)
+  - `Relevant decisions:` (ADR ciblés)
+
+**Acceptance Criteria:**
+- Un Developer Agent ne reçoit plus son profil + toutes les règles à chaque tâche.
+- La taille moyenne d'un prompt de tâche est réduite de >60 %.
+
+---
+
+### 4.2.3 Decoupled Governance Documents
+
+**Priority:** MEDIUM  
+**Scope:** Governance engine
+
+- Remplacer `architecture.md` monolithique par :
+  ```
+  architecture/
+  ├── backend.md
+  ├── frontend.md
+  ├── mobile.md
+  ├── database.md
+  └── security.md
+  ```
+- Le Mission Dossier (v3.2.1) ne référence que le fichier pertinent au profil cible.
+
+**Acceptance Criteria:**
+- Un task Backend ne charge que `architecture/backend.md`.
+
+---
+
+### 4.2.4 Phase Summary & Thread Rotation
+
+**Priority:** HIGH  
+**Scope:** `orchestrator/core/` + persistence layer
+
+**Phase Summaries:**
+- À la fin de chaque phase, le CTO génère :
+  ```
+  memory/
+  ├── phase-01-summary.md
+  ├── phase-02-summary.md
+  ```
+- Contenu : `Completed`, `Decisions`, `Open Risks`.
+- Ces résumés remplacent l'historique complet pour les prompts suivants.
+
+**Thread Rotation:**
+- Quand un thread approche la limite de messages (ex: 500), l'orchestrateur :
+  1. Demande à l'agent : `Generate backend summary.`
+  2. Sauvegarde : `memory/backend-summary-v{N}.md`
+  3. Crée `THREAD_BACKEND_V2`
+  4. Injecte : `Backend Profile` + `Backend Summary v{N}`
+  5. Archive l'ancien thread (read-only)
+
+**Acceptance Criteria:**
+- Aucune perte de contexte fonctionnel lors de la rotation.
+- Le coût token par tâche reste stable sur la durée du projet.
+
+---
+
+### 4.2.5 Context Window Budget & Cost Optimization
+
+**Priority:** MEDIUM  
+**Scope:** Core + Cost Intelligence (v5.1.2)
+
+- Intégration avec le tracking de tokens (v5.1.2) :
+  - Mesurer le "context overhead" par thread.
+  - Déclencher la rotation automatiquement à un seuil configurable.
+
+**Acceptance Criteria:**
+- La rotation est pilotée par métrique, pas manuellement.
+
+---
+
 ## Version 5.0 — AI Software Governance Platform
 
 **Priority:** LONG-TERM VISION  
@@ -700,6 +808,11 @@ Prevent cost from becoming a weapon against quality.
 | **v4.1** | API Bridge & Agent Dispatch | HIGH | Core |
 | **v4.1** | Free-Tier & Testing Strategy | MEDIUM | Configuration |
 | **v4.1** | Response-to-Action Transformation Engine | HIGH | Core |
+| **v4.2** | Agent Profile Registry & Inheritance | HIGH | `ai-framework/agents/` |
+| **v4.2** | Thread-per-Profile Lifecycle Management | HIGH | Core |
+| **v4.2** | Decoupled Governance Documents | MEDIUM | Governance engine |
+| **v4.2** | Phase Summary & Thread Rotation | HIGH | Core |
+| **v4.2** | Context Window Budget & Cost Optimization | MEDIUM | Core + UI |
 | **v5.0** | AI Software Governance Platform (Vision) | LONG-TERM | Ecosystem |
 | **v5.1** | Cost Intelligence & Token Tracking | HIGH | Core + UI |
 | **v5.1** | Cost-Driven Workflow Governance | MEDIUM | Governance engine |

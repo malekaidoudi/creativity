@@ -102,7 +102,7 @@ The CTO must understand:
 * Monitoring and logging.
 * Backup and disaster recovery strategies.
 
-The CTO must define a deployment strategy where the public repository contains only production application code and excludes AI governance files.
+The CTO must define a deployment strategy where the production artifact contains only runtime application code and excludes AI governance files, while keeping the governance files versioned in the repository.
 
 ⸻
 

@@ -24,6 +24,8 @@ class Settings:
         self.ai_framework_dir = self.root_path / "ai-framework"
         # PRODUCT layer — external isolated projects, NEVER part of orchestrator
         self.projects_dir = self.root_path / "Projects"
+        # Alias for interface layer compatibility (governance services expect projects_path)
+        self.projects_path = self.projects_dir
 
     def get_project_path(self, project_name: str) -> Path:
         return self.projects_dir / project_name

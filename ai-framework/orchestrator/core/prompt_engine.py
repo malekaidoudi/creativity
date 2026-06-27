@@ -43,7 +43,7 @@ class PromptEngine:
         "PROMPT-003": ["PROMPT-004"],
         "PROMPT-003_CORRECTION": ["PROMPT-004"],
         "PROMPT-004": ["PROMPT-005", "PROMPT-003_CORRECTION"],
-        "PROMPT-005": [],
+        "PROMPT-005": ["PROMPT-001"],
         "PROMPT-100": ["PROMPT-101"],
         "PROMPT-101": [],
     }

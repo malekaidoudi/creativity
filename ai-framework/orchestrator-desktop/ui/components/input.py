@@ -21,9 +21,10 @@ class Input(QLineEdit):
                 color: {c.TEXT_PRIMARY};
                 border: 2px solid {c.BORDER_DEFAULT};
                 border-radius: {s.RADIUS_MD}px;
-                padding: 10px 14px;
+                padding: 6px 10px;
                 font-size: 13px;
-                min-height: {s.INPUT_HEIGHT_MD - 4}px;
+                max-height: 24px;
+                width: 200px;
                 selection-background-color: {c.ACCENT};
                 selection-color: #FFFFFF;
             }}

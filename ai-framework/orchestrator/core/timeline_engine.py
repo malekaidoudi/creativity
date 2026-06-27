@@ -5,7 +5,7 @@ RULES:
 - Reconstructs unified timeline from: phases.md, ad-hoc/*.md, timeline-events.jsonl, status.md
 - Pure function: all inputs are explicit, no side effects.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from orchestrator.models.phase import PhaseDTO_v1, PhaseTaskDTO_v1
@@ -26,6 +26,9 @@ class TimelineItem:
     parent_id: str = ""     # Parent AHWI if nested
     linked_task: str = ""   # Interrupted planned task (for AHWI)
     is_nested: bool = False
+    tags: list[str] = field(default_factory=list)
+    assigned_profile: str = ""
+    assigned_service: str = ""
 
 
 class TimelineEngine:
@@ -52,6 +55,7 @@ class TimelineEngine:
                 origin="PLANNED",
             ))
             for task in phase.tasks:
+                profile, service = TimelineEngine._resolve_profile(task.tags, task.name, task.scope)
                 planned_items.append(TimelineItem(
                     id=task.id,
                     type="PLANNED_TASK",
@@ -59,6 +63,9 @@ class TimelineEngine:
                     status="PENDING",
                     priority=task.priority,
                     origin="PLANNED",
+                    tags=task.tags,
+                    assigned_profile=profile,
+                    assigned_service=service,
                 ))
 
         # Resolve planned task states from events
@@ -174,3 +181,112 @@ class TimelineEngine:
                 break
 
         return planned_items
+
+    @staticmethod
+    def _resolve_profile(
+        tags: list[str], name: str = "", scope: str = ""
+    ) -> tuple[str, str]:
+        """Map task tags/name/scope to a descriptive profile (tech stack) and service role."""
+        tag_set = {t.lower().strip() for t in tags}
+        full_text = f"{name} {scope}".lower()
+
+        # Technology keywords -> pretty display name
+        tech_map = {
+            "nextjs": "Next.js",
+            "next.js": "Next.js",
+            "react": "React",
+            "tailwind": "Tailwind CSS",
+            "tailwindcss": "Tailwind CSS",
+            "shadcn": "shadcn/ui",
+            "shadcnui": "shadcn/ui",
+            "vue": "Vue.js",
+            "angular": "Angular",
+            "fastapi": "FastAPI",
+            "django": "Django",
+            "flask": "Flask",
+            "python": "Python",
+            "postgresql": "PostgreSQL",
+            "postgres": "PostgreSQL",
+            "postgis": "PostGIS",
+            "supabase": "Supabase",
+            "docker": "Docker",
+            "kubernetes": "Kubernetes",
+            "aws": "AWS",
+            "github actions": "GitHub Actions",
+            "reactnative": "React Native",
+            "expo": "Expo",
+            "ios": "iOS",
+            "android": "Android",
+            "graphql": "GraphQL",
+            "typescript": "TypeScript",
+            "javascript": "JavaScript",
+            "redis": "Redis",
+            "mongodb": "MongoDB",
+            "nestjs": "NestJS",
+            "prisma": "Prisma",
+            "typeorm": "TypeORM",
+        }
+
+        # Service role mapping -> human readable
+        service_map = {
+            "frontend": "Frontend developer",
+            "backend": "Backend developer",
+            "mobile": "Mobile developer",
+            "devops": "DevOps engineer",
+            "architect": "Architect",
+            "qa": "QA engineer",
+            "developer": "Developer",
+        }
+
+        # Detect role first from tags, then from text
+        role = None
+        role_tags = {
+            "frontend": {"frontend", "ui", "react", "nextjs", "next.js", "vue", "angular", "tailwind", "tailwindcss", "shadcn", "shadcnui", "css", "html"},
+            "backend": {"backend", "api", "database", "fastapi", "django", "flask", "python", "postgresql", "postgres", "supabase", "redis", "mongodb", "graphql", "server", "prisma", "typeorm", "nestjs"},
+            "mobile": {"mobile", "reactnative", "expo", "ios", "android"},
+            "devops": {"devops", "ci/cd", "infrastructure", "docker", "kubernetes", "aws", "deployment", "pipeline"},
+            "architect": {"architect", "security", "design", "planning", "review", "analysis"},
+            "qa": {"qa", "testing", "test"},
+        }
+        for candidate, keywords in role_tags.items():
+            if tag_set & keywords:
+                role = candidate
+                break
+
+        # Fallback: detect role from task name + scope text
+        if not role:
+            if "ci/cd" in full_text or "pipeline" in full_text or "docker" in full_text or "infrastructure" in full_text:
+                role = "devops"
+            elif "database" in full_text or "schema" in full_text or "migration" in full_text or "postgis" in full_text:
+                role = "backend"
+            elif "authentication" in full_text or "authorization" in full_text or "jwt" in full_text or "rbac" in full_text:
+                role = "backend"
+            elif "api" in full_text or "crud" in full_text or "endpoint" in full_text or "nestjs" in full_text:
+                role = "backend"
+            elif "frontend" in full_text or "wizard" in full_text or "page" in full_text or "onboarding" in full_text or "public" in full_text and "profile" in full_text:
+                role = "frontend"
+            elif "mobile" in full_text or "ios" in full_text or "android" in full_text or "react native" in full_text:
+                role = "mobile"
+            elif "design" in full_text or "architecture" in full_text or "review" in full_text or "adr" in full_text:
+                role = "architect"
+            elif "test" in full_text or "e2e" in full_text or "regression" in full_text:
+                role = "qa"
+            else:
+                role = "developer"
+
+        service = service_map.get(role, "Developer")
+
+        # Build tech-stack profile from specific technology keywords found anywhere
+        all_text = " ".join(tags) + " " + name + " " + scope
+        text_lower = all_text.lower()
+        profile_parts = []
+        for key, pretty in tech_map.items():
+            if key in text_lower and pretty not in profile_parts:
+                profile_parts.append(pretty)
+
+        if profile_parts:
+            profile = " / ".join(profile_parts)
+        else:
+            profile = service_map.get(role, "Developer")
+
+        return (profile, service)

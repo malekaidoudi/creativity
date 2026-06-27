@@ -3,7 +3,7 @@
 macOS-style with close/minimize/maximize traffic lights.
 """
 from PySide6.QtWidgets import (
-    QWidget, QHBoxLayout, QVBoxLayout, QLabel, QPushButton, QSizePolicy
+    QWidget, QHBoxLayout, QVBoxLayout, QLabel, QPushButton, QSizePolicy, QFrame
 )
 from PySide6.QtCore import Qt, Signal, QPoint
 from PySide6.QtGui import QMouseEvent, QPaintEvent, QPainter, QColor, QFont
@@ -83,6 +83,35 @@ class TitleBar(QWidget):
         self.title_label.setStyleSheet(f"color: {c.TEXT_SECONDARY};")
         layout.addWidget(self.title_label)
 
+        # ── Project pill ──
+        self.project_pill = QFrame()
+        self.project_pill.setStyleSheet(f"""
+            QFrame {{
+                background-color: {c.BG_TERTIARY};
+                border: 1px solid {c.BORDER_SUBTLE};
+                border-radius: {s.RADIUS_SM}px;
+            }}
+            QLabel {{
+                color: {c.TEXT_PRIMARY};
+                font-size: 12px;
+                font-weight: 500;
+            }}
+        """)
+        pill_layout = QHBoxLayout(self.project_pill)
+        pill_layout.setContentsMargins(8, 4, 12, 4)
+        pill_layout.setSpacing(6)
+
+        self.project_icon = QLabel()
+        self.project_icon.setPixmap(Icons.folder(14, c.TEXT_SECONDARY).pixmap(14, 14))
+        pill_layout.addWidget(self.project_icon)
+
+        self.project_name_label = QLabel("")
+        self.project_name_label.setFont(Fonts.label(12))
+        pill_layout.addWidget(self.project_name_label)
+
+        self.project_pill.hide()
+        layout.addWidget(self.project_pill)
+
         # ── Right spacer ──
         layout.addStretch()
 
@@ -124,3 +153,13 @@ class TitleBar(QWidget):
             window.showNormal()
         else:
             window.showMaximized()
+
+    def set_project_name(self, name: str):
+        """Show or hide the project pill with the given name."""
+        if name:
+            self.project_name_label.setText(name)
+            self.project_pill.show()
+            self.title_label.setText("AI Orchestrator")
+        else:
+            self.project_pill.hide()
+            self.title_label.setText("AI Orchestrator")

@@ -9,8 +9,8 @@ Features:
 - Automatic scroll into view on load
 - Respects manual user scrolling
 """
-from PySide6.QtWidgets import QWidget, QHBoxLayout, QLabel, QFrame
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtWidgets import QWidget, QHBoxLayout, QVBoxLayout, QLabel, QFrame
+from PySide6.QtCore import Qt, QTimer, QRectF
 from PySide6.QtGui import QPainter, QColor, QPen
 
 from ..design import colors as c
@@ -97,37 +97,160 @@ class CurrentContextWrapper(QFrame):
         self._auto_scrolled = True
 
 
+class TaskProgressTimeline(QWidget):
+    """Elegant horizontal timeline widget representing task workflow stages."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setFixedHeight(40)
+        self._current_step_idx = -1
+        self._steps = [
+            {"id": "plan", "label": "Planification"},
+            {"id": "validation_plan", "label": "Validation Plan"},
+            {"id": "dev", "label": "Implémentation"},
+            {"id": "revue", "label": "Revue & Correction"},
+            {"id": "finalisation", "label": "Finalisation"}
+        ]
+
+    def set_workflow_step(self, step_id: str):
+        if not step_id:
+            self._current_step_idx = -1
+        elif step_id in ("PROMPT-001", "PROMPT-001_CORRECTION"):
+            self._current_step_idx = 0
+        elif step_id == "PROMPT-002":
+            self._current_step_idx = 1
+        elif step_id in ("PROMPT-003", "PROMPT-003_CORRECTION"):
+            self._current_step_idx = 2
+        elif step_id == "PROMPT-004":
+            self._current_step_idx = 3
+        elif step_id in ("PROMPT-005", "PROMPT-005_CORRECTION"):
+            self._current_step_idx = 4
+        else:
+            self._current_step_idx = -1
+        self.update()
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+
+        w = self.width()
+        h = self.height()
+        
+        left_margin = 50
+        right_margin = 50
+        node_y = 12
+        
+        num_steps = len(self._steps)
+        if num_steps <= 1:
+            return
+
+        dx = (w - (left_margin + right_margin)) / (num_steps - 1)
+
+        # 1. Draw connection line
+        # Draw background line (future/subtle)
+        pen_bg = QPen(QColor(c.BORDER_SUBTLE), 2)
+        painter.setPen(pen_bg)
+        painter.drawLine(left_margin, node_y, w - right_margin, node_y)
+
+        # Draw active/completed progress line
+        if self._current_step_idx >= 0:
+            pen_active = QPen(QColor(c.ACCENT), 2)
+            painter.setPen(pen_active)
+            active_end_x = left_margin + min(self._current_step_idx, num_steps - 1) * dx
+            painter.drawLine(left_margin, node_y, active_end_x, node_y)
+
+        # 2. Draw nodes and labels
+        for i, step in enumerate(self._steps):
+            cx = left_margin + i * dx
+            
+            is_completed = i < self._current_step_idx
+            is_current = i == self._current_step_idx
+            is_future = i > self._current_step_idx
+
+            # Draw circle
+            if is_completed:
+                painter.setPen(Qt.PenStyle.NoPen)
+                painter.setBrush(QColor(c.ACCENT))
+                painter.drawEllipse(cx - 5, node_y - 5, 10, 10)
+            elif is_current:
+                painter.setPen(Qt.PenStyle.NoPen)
+                # Outer glow
+                painter.setBrush(QColor(99, 102, 241, 50))
+                painter.drawEllipse(cx - 9, node_y - 9, 18, 18)
+                # Inner active circle
+                painter.setBrush(QColor(c.ACCENT))
+                painter.drawEllipse(cx - 5, node_y - 5, 10, 10)
+            else:
+                pen_future = QPen(QColor(c.BORDER_DEFAULT), 2)
+                painter.setPen(pen_future)
+                painter.setBrush(Qt.BrushStyle.NoBrush)
+                painter.drawEllipse(cx - 5, node_y - 5, 10, 10)
+
+            # Draw label text
+            label_text = step["label"]
+            font = Fonts.caption(9)
+            if is_current:
+                font.setBold(True)
+                painter.setPen(QColor(c.TEXT_PRIMARY))
+            elif is_completed:
+                painter.setPen(QColor(c.TEXT_SECONDARY))
+            else:
+                painter.setPen(QColor(c.TEXT_TERTIARY))
+                
+            painter.setFont(font)
+            fm = painter.fontMetrics()
+            text_w = fm.horizontalAdvance(label_text)
+            painter.drawText(cx - text_w // 2, node_y + 20, label_text)
+
+
 class CurrentTaskIndicator(QWidget):
     """Standalone indicator showing current task info."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setFixedHeight(32)
+        self.setFixedHeight(85)
 
-        layout = QHBoxLayout(self)
-        layout.setContentsMargins(12, 4, 12, 4)
-        layout.setSpacing(8)
+        self.main_layout = QVBoxLayout(self)
+        self.main_layout.setContentsMargins(12, 8, 12, 8)
+        self.main_layout.setSpacing(6)
+
+        # Top row: Task name and badge
+        top_row = QHBoxLayout()
+        top_row.setContentsMargins(0, 0, 0, 0)
+        top_row.setSpacing(8)
 
         # Icon
         icon = QLabel("●")
         icon.setStyleSheet(f"color: {c.ACCENT}; font-size: 10px;")
-        layout.addWidget(icon)
+        top_row.addWidget(icon)
 
         # Label
         label = QLabel("Current:")
         label.setFont(Fonts.label(11))
         label.setStyleSheet(f"color: {c.TEXT_TERTIARY};")
-        layout.addWidget(label)
+        top_row.addWidget(label)
 
         # Task name
         self._task_label = QLabel("—")
         self._task_label.setFont(Fonts.label(12))
         self._task_label.setStyleSheet(f"color: {c.TEXT_PRIMARY}; font-weight: 600;")
-        layout.addWidget(self._task_label, 1)
+        top_row.addWidget(self._task_label, 1)
 
         # Badge
         self._badge = ContextBadge()
-        layout.addWidget(self._badge)
+        top_row.addWidget(self._badge)
+
+        self.main_layout.addLayout(top_row)
+
+        # Divider line
+        divider = QFrame()
+        divider.setFrameShape(QFrame.HLine)
+        divider.setStyleSheet(f"background-color: rgba(99, 102, 241, 0.15); max-height: 1px;")
+        self.main_layout.addWidget(divider)
+
+        # TaskProgressTimeline
+        self.timeline = TaskProgressTimeline()
+        self.main_layout.addWidget(self.timeline)
 
         self.setStyleSheet(f"""
             CurrentTaskIndicator {{
@@ -137,9 +260,11 @@ class CurrentTaskIndicator(QWidget):
             }}
         """)
 
-    def set_task(self, task_id: str, task_name: str):
+    def set_task(self, task_id: str, task_name: str, workflow_step: str = ""):
         display = f"{task_id} — {task_name}" if task_id else task_name
         self._task_label.setText(display)
+        self.timeline.set_workflow_step(workflow_step)
 
     def clear(self):
         self._task_label.setText("—")
+        self.timeline.set_workflow_step("")

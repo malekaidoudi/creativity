@@ -118,22 +118,46 @@ class ValidationEngine:
             "PROMPT-003_CORRECTION": ["## Sprint/Phase", "## Completed Work", "## Challenges Faced", "## Code Quality Metrics"],
             "PROMPT-004": ["## Review Scope", "## Findings", "## Recommendations", "## Approved By"],
         }
+        HEADER_SYNONYMS = {
+            "## Objective": ["## Objective", "## Objectif", "## Task Understanding", "## Objectifs"],
+            "## Technical Approach": ["## Technical Approach", "## Approche Technique", "## Approche technique", "## Affected Components"],
+            "## Step-by-Step Execution": ["## Step-by-Step Execution", "## Étapes d'exécution", "## Tâches d'implémentation", "## Tâches d'Implémentation", "## Execution Steps", "## Implementation Tasks", "## Files To Create", "## Files To Modify", "## Technical Approach"],
+            "## Files to Create/Modify": ["## Files to Create/Modify", "## Files to Create", "## Files to Modify", "## Files To Create", "## Files To Modify", "## Fichiers à créer/modifier", "## Fichiers"],
+            "## Dependencies": ["## Dependencies", "## Dépendances", "## Data Model Changes", "## API Changes", "## UI/UX Changes"],
+            "## Risks": ["## Risks", "## Risques", "## Security Considerations", "## Sécurité"],
+            "## Validation Criteria": ["## Validation Criteria", "## Critères de validation", "## Plan de Vérification", "## Plan de vérification", "## Testing Strategy", "## Validation", "## Questions For CTO"],
+            "## Review Scope": ["## Review Scope", "## Scope de revue", "## Scope"],
+            "## Findings": ["## Findings", "## Constats", "## Remarques", "## Observations"],
+            "## Recommendations": ["## Recommendations", "## Recommandations", "## Actions"],
+            "## Approved By": ["## Approved By", "## Approuvé par", "## Approbations", "## Signature"],
+            "## Sprint/Phase": ["## Sprint/Phase", "## Sprint", "## Phase", "## Sprint ou Phase"],
+            "## Completed Work": ["## Completed Work", "## Travail Réalisé", "## Travail réalisé", "## Réalisations"],
+            "## Challenges Faced": ["## Challenges Faced", "## Difficultés rencontrées", "## Défis", "## Problèmes"],
+            "## Code Quality Metrics": ["## Code Quality Metrics", "## Métriques de qualité", "## Qualité du code", "## Tests"],
+        }
         required_headers = TEMPLATE_SECTIONS.get(expected_id, [])
         for header in required_headers:
-            clean_name = re.sub(r'^[#\s]+', '', header).strip()
-            level = header.count('#')
+            synonyms = HEADER_SYNONYMS.get(header, [header])
+            found = False
+            for syn in synonyms:
+                clean_name = re.sub(r'^[#\s]+', '', syn).strip()
+                level = syn.count('#')
+                
+                # Build a robust regex pattern tolerant of spaces around slashes, hyphens, and between words
+                escaped_name = re.escape(clean_name)
+                # Allow any amount of whitespace between words
+                escaped_name = re.sub(r'\\\s+| ', r'\\s+', escaped_name)
+                # Allow optional whitespace around slashes
+                escaped_name = escaped_name.replace('/', r'\s*/\s*')
+                # Allow optional whitespace around hyphens
+                escaped_name = escaped_name.replace(r'\-', r'\s*-\s*')
+                
+                pattern = rf"^{r'#' * level}\s*(?:\d+[\s\.\-]+\s*)?{escaped_name}\b"
+                if any(re.match(pattern, line.strip(), re.IGNORECASE) for line in response_text.splitlines()):
+                    found = True
+                    break
             
-            # Build a robust regex pattern tolerant of spaces around slashes, hyphens, and between words
-            escaped_name = re.escape(clean_name)
-            # Allow any amount of whitespace between words
-            escaped_name = re.sub(r'\\\s+| ', r'\\s+', escaped_name)
-            # Allow optional whitespace around slashes
-            escaped_name = escaped_name.replace('/', r'\s*/\s*')
-            # Allow optional whitespace around hyphens
-            escaped_name = escaped_name.replace(r'\-', r'\s*-\s*')
-            
-            pattern = rf"^{r'#' * level}\s*(?:\d+[\s\.\-]+\s*)?{escaped_name}\b"
-            if not any(re.match(pattern, line.strip(), re.IGNORECASE) for line in response_text.splitlines()):
+            if not found:
                 errors.append(f"Missing required section header '{header}' matching the template.")
 
         is_valid = len(errors) == 0

@@ -18,6 +18,11 @@ class PhaseTaskDTO_v1:
     duration: str = ""
     scope: str = ""
     status: str = "PENDING"
+    # v3.2.3 enriched fields
+    business_value: str = ""
+    acceptance_criteria: list[str] = field(default_factory=list)
+    expected_result: str = ""
+    tags: list[str] = field(default_factory=list)
 
 
 @dataclass

@@ -32,6 +32,7 @@ class ProjectMetadata:
     source_prd_path: str = ""
     plan_iterations: dict[str, int] = field(default_factory=dict)
     dev_iterations: dict[str, int] = field(default_factory=dict)
+    governance_schema_version: str = "3.4"
 
     def to_dict(self) -> dict:
         data = asdict(self)

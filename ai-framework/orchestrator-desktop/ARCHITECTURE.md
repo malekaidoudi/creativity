@@ -28,6 +28,24 @@
 ┌──────────────────────▼───────────────────────────────────────┐
 │ LAYER 2: INTERFACE (Hard Contract v1.0)                    │
 │ interface/api.py                                             │
+│ interface/services/                                          │
+│   ├── diagnostics_service.py  (DiagnosticsMixin)             │
+│   ├── github_service.py       (GitHubMixin)                  │
+│   ├── timeline_service.py     (TimelineMixin)                │
+│   ├── ahwi_service.py         (AHWIMixin)                  │
+│   ├── snapshot_service.py     (SnapshotMixin)              │
+│   ├── workflow_service.py     (WorkflowMixin)              │
+│   ├── project_service.py      (ProjectMixin)               │
+│   ├── team_service.py         (TeamMixin)     ← v3.1.1       │
+│   ├── adoption_service.py     (AdoptionMixin) ← v3.1.2       │
+│   ├── design_service.py       (DesignSystemMixin) ← v3.2.2   │
+│   ├── ux_service.py           (UXMixin) ← v3.3.1           │
+│   ├── layout_service.py       (LayoutMixin) ← v3.3.2       │
+│   ├── theme_service.py        (ThemeMixin) ← v3.3.3        │
+│   ├── agent_config_service.py  (AgentConfigMixin) ← v3.4.1   │
+│   ├── governance_service.py    (GovernanceMixin) ← v3.4.2 / v3.5.1 │
+│   ├── git_workflow_service.py  (GitWorkflowMixin) ← v3.6.1 │
+│   ├── interruption_service.py  (InterruptionMixin) ← v3.6.2 │
 │                                                              │
 │ RULES:                                                       │
 │ • SOLE file allowed to import orchestrator/core/*            │
@@ -37,6 +55,7 @@
 │ • SAFE MODE blocks all mutations until cleared               │
 │ • DTOs are VERSIONED (_v1 suffix, frozen)                    │
 │ • No hidden state mutation                                   │
+│ • api.py is an aggregator, never a god object                │
 └──────────────────────┬───────────────────────────────────────┘
                        │
                        │ Core calls + exception handling
@@ -45,6 +64,24 @@
 │ LAYER 3: SYSTEM (Orchestrator Engine)                        │
 │ ai-framework/orchestrator/                                 │
 │ ├── core/                                                    │
+│ │   ├── checkpoint_projector.py  (unified state)             │
+│ │   ├── team_manager.py          ← v3.1.1                    │
+│ │   ├── adoption_manager.py      ← v3.1.2                    │
+│ │   ├── review_manager.py        ← v3.1.4 (CTO gate)       │
+│ │   ├── design_system_manager.py ← v3.2.2                   │
+│ │   ├── audit_manager.py         ← v3.2.4                   │
+│ │   ├── ux_config_manager.py     ← v3.3.1                   │
+│ │   ├── layout_manager.py        ← v3.3.2                   │
+│ │   ├── theme_manager.py         ← v3.3.3                   │
+│ │   ├── agent_config_manager.py  ← v3.4.1                   │
+│ │   ├── governance_health_manager.py ← v3.4.2               │
+│ │   ├── workflow_automation_manager.py ← v3.4.3           │
+│ │   ├── governance_compatibility_manager.py ← v3.5.1        │
+│ │   ├── git_workflow_manager.py  ← v3.6.1                   │
+│ │   ├── interruption_manager.py  ← v3.6.2                   │
+│ │   ├── mission_manager.py                                 │
+│ │   ├── git_manager.py                                     │
+│ │   └── ...                                                │
 │ ├── models/                                                  │
 │ ├── storage/                                                 │
 │ ├── config/                                                  │
@@ -53,7 +90,8 @@
 │ RULES:                                                       │
 │ • Never knows UI exists                                      │
 │ • Never imports from interface layer                         │
-│ • status.md is single source of truth                        │
+│ • timeline-events.jsonl is single source of truth (append-only)│
+│ • status.md is a regenerable cache (mirrors latest CHECKPOINT_SAVED)│
 │ • prompt-catalog.md is single workflow authority             │
 └──────────────────────────────────────────────────────────────┘
 ```
@@ -138,6 +176,35 @@ class PrdFileDTO_v1:
 | `advance_workflow()` | `()` | `InterfaceResult(data: str)` | YES |
 | `get_prd_files()` | `()` | `InterfaceResult(data: List[PrdFileDTO_v1])` | NO |
 | `copy_prd_to_requirements(src)` | `src: str, max 4096 chars` | `InterfaceResult(data: str)` | YES |
+| `generate_team_documents()` | `()` | `InterfaceResult(data: dict)` | YES |
+| `get_team_profile(role)` | `role: str, max 64 chars` | `InterfaceResult(data: dict\|None)` | NO |
+| `adopt_existing_project(...)` | `source, name, from_github` | `InterfaceResult(data: dict)` | YES |
+| `get_adoption_status()` | `()` | `InterfaceResult(data: dict)` | NO |
+| `push_changes()` | `()` | `InterfaceResult(data: bool)` | YES |
+| `get_last_commit_info()` | `()` | `InterfaceResult(data: dict)` | NO |
+| `approve_task()` | `()` | `InterfaceResult(data: bool)` | YES |
+| `reject_task(checklist)` | `checklist: dict` | `InterfaceResult(data: bool)` | YES |
+| `regenerate_mission_dossier(task_id)` | `task_id: str, max 64 chars` | `InterfaceResult(data: str)` | YES |
+| `create_design_registry()` | `()` | `InterfaceResult(data: str)` | YES |
+| `get_design_token(token_name)` | `token_name: str, max 64 chars` | `InterfaceResult(data: dict\|None)` | NO |
+| `is_ui_task(task_id)` | `task_id: str, max 64 chars` | `InterfaceResult(data: bool)` | NO |
+| `get_task_details(task_id)` | `task_id: str, max 64 chars` | `InterfaceResult(data: dict\|None)` | NO |
+| `get_task_audit(task_id)` | `task_id: str, max 64 chars` | `InterfaceResult(data: dict)` | NO |
+| `get_shortcuts()` | `()` | `InterfaceResult(data: dict)` | NO |
+| `set_shortcut(action, shortcut)` | `action: str, shortcut: str` | `InterfaceResult(data: bool)` | YES |
+| `trigger_undo()` | `()` | `InterfaceResult(data: bool)` | YES |
+| `trigger_redo()` | `()` | `InterfaceResult(data: bool)` | YES |
+| `mark_onboarding_seen()` | `()` | `InterfaceResult(data: bool)` | YES |
+| `get_glossary_tooltip(term)` | `term: str, max 128 chars` | `InterfaceResult(data: str\|None)` | NO |
+| `save_layout(config)` | `config: dict` | `InterfaceResult(data: bool)` | YES |
+| `restore_layout()` | `()` | `InterfaceResult(data: dict\|None)` | NO |
+| `get_responsive_breakpoints()` | `()` | `InterfaceResult(data: dict)` | NO |
+| `get_theme()` | `()` | `InterfaceResult(data: dict)` | NO |
+| `set_theme(mode)` | `mode: str, max 16 chars` | `InterfaceResult(data: str)` | YES |
+| `get_icon(icon_name)` | `icon_name: str, max 64 chars` | `InterfaceResult(data: str\|None)` | NO |
+| `get_animation_enabled()` | `()` | `InterfaceResult(data: bool)` | NO |
+| `set_animation_enabled(enabled)` | `enabled: bool` | `InterfaceResult(data: bool)` | YES |
+| `detect_system_theme()` | `()` | `InterfaceResult(data: str)` | NO |
 
 ## 3. Error Propagation Model
 
@@ -259,10 +326,11 @@ System does NOT enter safe mode (UI bug, not core failure)
 ## 6. Determinism Guarantees
 
 1. `prompt-catalog.md` = single workflow authority (read-only by system)
-2. `status.md` = single state truth (write ONLY through Interface)
-3. Interface methods are idempotent where possible
-4. No global mutable state in UI layer
-5. Safe mode is monotonic: once entered, stays until explicit clear
+2. `timeline-events.jsonl` = single source of truth (append-only journal)
+3. `status.md` = regenerable cache (write through Interface, auto-heals from journal)
+4. Interface methods are idempotent where possible
+5. No global mutable state in UI layer
+6. Safe mode is monotonic: once entered, stays until explicit clear
 
 ## 7. Communication Flow (Final)
 
@@ -296,6 +364,35 @@ Core Exception ──► Interface catch ──► SAFE MODE
 **Architecture Status: LOCKED v2.0**
 
 No layer may bypass the Interface. No DTO may be unversioned. No error may be silent.
+
+---
+
+## Appendix B: Governance File Conventions (v3.3.4)
+
+### B.1 Role-Based Rules Injection (Option C)
+
+Since v3.3.4, the Orchestrator supports **role-specific governance files** to prevent rule pollution across agent profiles.
+
+**Convention:**
+- ``rules/rules.md`` — Common rules (injected for ALL tasks)
+- ``rules/rules.{role}.md`` — Role-specific rules (injected ONLY when role matches)
+- ``skills/skills.md`` — Common skills (injected for ALL tasks)
+- ``skills/skills.{role}.md`` — Role-specific skills (injected ONLY when role matches)
+
+**Supported roles:** `backend`, `frontend`, `mobile`, `devops`, `architect`, `qa`
+
+**Role Detection Priority (MissionManager):**
+1. ``assignments.md`` table → `Task ID` → `Primary Profile` column
+2. Task tags from ``phases.md`` (`backend`, `frontend`, `mobile`, `ui`→frontend, `api`→backend)
+
+**Fallback:**
+- If ``rules.{role}.md`` is missing (legacy project pre-v3.3.4), MissionManager falls back to ``rules.md`` only and logs a warning.
+
+**Project Creation (ProjectMixin.create_project):**
+- Parses ``developer-rules-template.md`` sections 1-5 → ``rules.md``
+- Extracts section 6 examples → ``rules.{role}.md``
+- Generates ``skills.{role}.md`` from ``TeamProfile.expertise``
+- Mobile files created ONLY if project description contains mobile keywords.
 
 ---
 
@@ -379,6 +476,82 @@ class ResumeContextDTO_v1:
     pending_agent: str
     last_checkpoint: str
     active_adhoc_count: int
+
+@dataclass(frozen=True)
+class AgentConfigDTO_v1:
+    version: str
+    agents: dict
+    behavior: dict
+    models: dict
+
+@dataclass(frozen=True)
+class GovernanceHealthDTO_v1:
+    name: str
+    path: str
+    overall_score: float
+    rejection_risk: float
+    ahwi_count: int
+    technical_debt_score: float
+    drift_detected: bool
+    drift_details: tuple
+    last_activity: str
+    governance_complete: bool
+
+@dataclass(frozen=True)
+class DependencyNodeDTO_v1:
+    name: str
+    node_type: str
+    status: str
+    agents: tuple
+
+@dataclass(frozen=True)
+class DependencyEdgeDTO_v1:
+    source: str
+    target: str
+    edge_type: str
+    shared: tuple
+
+@dataclass(frozen=True)
+class GovernanceCompatibilityReportDTO_v1:
+    drift_score: int
+    gcs: int
+    schema_version_current: str
+    schema_version_target: str
+    missing_files: tuple
+    outdated_files: tuple
+    compatible: bool
+    migration_needed: bool
+    rules_tag: str
+    format_drift_count: int
+    version_gap: int
+
+@dataclass(frozen=True)
+class GovernanceScoreDTO_v1:
+    project_name: str
+    gcs: int
+    badge: str
+    missing_count: int
+    migration_needed: bool
+    schema_version_current: str
+    schema_version_target: str
+
+
+@dataclass(frozen=True)
+class TaskInterruptionDTO_v1:
+    task_id: str
+    branch_name: str
+    last_commit_hash: str
+    last_commit_message: str
+    modified_files_count: int
+
+
+@dataclass(frozen=True)
+class ValidationResultDTO_v1:
+    valid: bool
+    tests_passed: bool
+    gcs_score: int
+    no_placeholders: bool
+    errors: tuple = ()
 ```
 
 ### A.5 New Interface Methods
@@ -394,6 +567,31 @@ class ResumeContextDTO_v1:
 | `restore_snapshot(id)` | snapshot_id | `None` | NO |
 | `list_snapshots()` | `()` | `List[SnapshotDTO_v1]` | NO |
 | `resume_project(name)` | project_name | `ResumeContextDTO_v1` | NO |
+| `get_agent_config()` | `()` | `AgentConfigDTO_v1` | NO |
+| `update_agent_config(updates)` | updates: dict | `bool` | YES |
+| `get_model_for_role(role)` | role: str | `str` | NO |
+| `get_health_dashboard()` | `()` | `List[GovernanceHealthDTO_v1]` | NO |
+| `get_drift_warnings(project_name)` | project_name: str | `List[str]` | NO |
+| `get_dependency_graph()` | `()` | `dict(nodes, edges)` | NO |
+| `check_auto_advance(task_id)` | task_id: str | `bool` | NO |
+| `suggest_parallel_tasks()` | `()` | `List[str]` | NO |
+| `get_task_risk_level(task_id)` | task_id: str | `str` | NO |
+| `check_recovery_needed()` | `()` | `List[dict]` | NO |
+| `check_governance_compatibility(project_name)` | project_name | `GovernanceCompatibilityReportDTO_v1` | NO |
+| `propose_migration(project_name)` | project_name | `dict` | NO |
+| `execute_migration(project_name, rules_tag, dry_run)` | project_name, rules_tag, dry_run | `str` | YES |
+| `commit_migration(project_name, rules_tag)` | project_name, rules_tag | `bool` | YES |
+| `list_migrations(project_name)` | project_name | `List[dict]` | NO |
+| `create_task_branch(task_id)` | task_id | `str` | YES |
+| `commit_file(task_id, path, message)` | task_id, path, message | `str` | YES |
+| `push_and_request_review(task_id)` | task_id | `bool` | YES |
+| `merge_task_branch(task_id)` | task_id | `bool` | YES |
+| `abort_task_branch(task_id)` | task_id | `bool` | YES |
+| `detect_interrupted_tasks()` | `()` | `List[TaskInterruptionDTO_v1]` | NO |
+| `resume_task(task_id)` | task_id | `bool` | YES |
+| `rollback_task(task_id)` | task_id | `bool` | YES |
+| `get_active_branch()` | `()` | `str` | NO |
+| `get_all_branches()` | `()` | `List[str]` | NO |
 
 ### A.6 Resume Logic
 

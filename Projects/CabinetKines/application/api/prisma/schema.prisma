@@ -39,8 +39,10 @@ model User {
   role         Role
   isActive     Boolean       @default(true) @map("is_active")
   lastLogin    DateTime?     @map("last_login")
-  createdAt    DateTime      @default(now()) @map("created_at")
-  updatedAt    DateTime      @updatedAt @map("updated_at")
+  avatarUrl          String?       @map("avatar_url") @db.VarChar(500)
+  mustChangePassword Boolean       @default(true) @map("must_change_password")
+  createdAt          DateTime      @default(now()) @map("created_at")
+  updatedAt          DateTime      @updatedAt @map("updated_at")
 
   cabinet      Cabinet       @relation(fields: [cabinetId], references: [id], onDelete: Cascade)
   appointments Appointment[] @relation("PractitionerAppointments")

@@ -3,13 +3,14 @@
 LAYER SEPARATION:
 - SYSTEM LAYER module (ai-framework/orchestrator/)
 - Controls workflow execution for external PRODUCT LAYER projects
-- Reads/writes project status.md but NEVER contains project logic
+- Reads/writes project status.md but NEVER contains project logic.
+NOTE: timeline-events.jsonl is the single source of truth (append-only journal).
+status.md is a regenerable cache mirroring the latest CHECKPOINT_SAVED event.
 
 RULES:
 - ADVANCE is ONLY allowed if status.can_advance() is True
 - NO jumping steps, NO skipping prompts
 - Transitions are EXPLICITLY defined in PromptEngine.VALID_TRANSITIONS
-- status.md (in Projects/) is the single source of truth
 """
 from orchestrator.models.status import Status, ValidationState
 from orchestrator.models.prompt import Prompt
@@ -203,8 +204,24 @@ class WorkflowEngine:
     def get_context_for_prompt(self, status: Status, project) -> dict[str, str]:
         """Build context dict for prompt template rendering."""
         from pathlib import Path
+        
+        # Calculate relative project path (e.g. Projects/test)
+        relative_project = f"Projects/{project.name}"
+        try:
+            p_path = Path(project.root_path)
+            if p_path.parent.name == "Projects":
+                relative_project = f"Projects/{p_path.name}"
+            else:
+                try:
+                    relative_project = str(p_path.relative_to(Path.cwd()))
+                except Exception:
+                    relative_project = f"Projects/{project.name}"
+        except Exception:
+            pass
+
         context = {
             "project_name": project.name,
+            "project_path": relative_project,
             "current_phase": status.phase,
             "current_task": status.task,
         }

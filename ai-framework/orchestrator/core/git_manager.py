@@ -214,6 +214,26 @@ class GitManager:
             return f"https://{m.group(1)}"
         return url
 
+    def get_last_commit_info(self) -> dict:
+        """Return latest commit hash, message, author, and date."""
+        info = {"hash": "", "message": "", "author": "", "date": "", "pushed": False}
+        if not (self.root / ".git").exists():
+            return info
+        ok, out = self._run(["log", "-1", "--format=%H%n%s%n%an%n%ai"])
+        if ok and out:
+            parts = out.strip().split("\n")
+            if len(parts) >= 4:
+                info["hash"] = parts[0][:8]
+                info["message"] = parts[1]
+                info["author"] = parts[2]
+                info["date"] = parts[3]
+        # Check if local HEAD matches remote HEAD
+        ok_remote, remote_out = self._run(["rev-parse", "@{u}"])
+        ok_local, local_out = self._run(["rev-parse", "HEAD"])
+        if ok_remote and ok_local:
+            info["pushed"] = remote_out.strip() == local_out.strip()
+        return info
+
     def set_remote_url(self, url: str) -> bool:
         """Set the URL of the remote origin, injecting credentials if available."""
         # Check if the folder has a .git directory before querying, to avoid infinite loop
