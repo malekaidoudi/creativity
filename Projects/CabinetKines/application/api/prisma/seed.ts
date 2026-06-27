@@ -56,6 +56,7 @@ async function main() {
       lastName: 'Ben Youssef',
       role: Role.PRATICIEN,
       isActive: true,
+      mustChangePassword: false,
     },
   });
   console.log(`Created User: ${practitioner.firstName} ${practitioner.lastName} (Role: ${practitioner.role})`);
@@ -69,6 +70,7 @@ async function main() {
       lastName: 'Chaabouni',
       role: Role.SECRETAIRE,
       isActive: true,
+      mustChangePassword: false,
     },
   });
   console.log(`Created User: ${secretary.firstName} ${secretary.lastName} (Role: ${secretary.role})`);
